@@ -1,20 +1,23 @@
 /**
- * 网络请求统一封装（SPEC §7.6）
- * 本项目没有后端：用 uni.request 读取 static/mock/contents.json，
- * 保留异步流程、超时与错误处理，和真实接口的用法保持一致。
+ * 网络请求统一封装（对接 Spring Boot /api）。
+ * 统一处理 baseUrl、超时、HTTP 状态码、JSON 解析与网络失败。
  */
-const DATA_URL = '/static/mock/contents.json'
+import { API_BASE } from '@/utils/config'
+
 const TIMEOUT = 8000
 
-// 模块级 Promise 缓存：页面切换不重复请求
+// 全量内容只请求一次，页面切换复用；下拉刷新时清空
 let contentsPromise = null
 
-function requestOnce(timeout) {
+function getJson(path, timeout = TIMEOUT) {
   return new Promise((resolve, reject) => {
     uni.request({
-      url: DATA_URL,
+      url: API_BASE + path,
       method: 'GET',
       timeout,
+      header: {
+        Accept: 'application/json'
+      },
       success: (res) => {
         if (!(res.statusCode >= 200 && res.statusCode < 300)) {
           reject(new Error(`接口错误 ${res.statusCode}`))
@@ -34,21 +37,28 @@ function requestOnce(timeout) {
         resolve(data)
       },
       fail: (err) => {
-        reject(new Error((err && err.errMsg) || '网络异常'))
+        reject(new Error(`无法连接后端（${(err && err.errMsg) || '网络异常'}）`))
       }
     })
   })
 }
 
-/** 读取预置内容；失败后清空缓存，便于重试 */
+/** 全量内容 */
 export function fetchContents(timeout = TIMEOUT) {
   if (!contentsPromise) {
-    contentsPromise = requestOnce(timeout).catch((err) => {
+    contentsPromise = getJson('/contents', timeout).catch((err) => {
       contentsPromise = null
       throw err
     })
   }
   return contentsPromise
+}
+
+/** 服务端搜索：标题 / 正文 / 标签 */
+export function searchContents(keyword, timeout = TIMEOUT) {
+  const query = String(keyword || '').trim()
+  if (!query) return Promise.resolve([])
+  return getJson(`/contents/search?q=${encodeURIComponent(query)}`, timeout)
 }
 
 /** 下拉刷新 / 错误重试时清空缓存 */

@@ -1,9 +1,13 @@
 /**
- * 内容服务层（SPEC §6.2）
- * 负责加载 mock 数据、内存缓存、分页与搜索；
- * 推荐 / 相关推荐 / 覆盖统计直接转出 utils/recommend.js 的实现。
+ * 内容服务层。
+ * 全量内容来自 Spring Boot /api/contents，经 utils/request.js 统一封装；
+ * 推荐、相关推荐、搜索结果的排序仍然在前端完成。
  */
-import { fetchContents, clearContentsCache } from '@/utils/request'
+import {
+  clearContentsCache,
+  fetchContents,
+  searchContents as requestSearchContents
+} from '@/utils/request'
 import { withPublishedAt } from '@/utils/format'
 
 let contents = []
@@ -31,6 +35,11 @@ export function findById(id) {
   return contents.find((item) => Number(item.id) === Number(id)) || null
 }
 
+/** 服务端搜索（标题 / 正文 / 标签） */
+export function searchContents(keyword) {
+  return requestSearchContents(keyword)
+}
+
 /** 按页切片，返回 items 与 hasMore */
 export function paginate(list, page, size = 10) {
   const safePage = Math.max(1, Number(page) || 1)
@@ -39,14 +48,4 @@ export function paginate(list, page, size = 10) {
     items: (list || []).slice(start, start + size),
     hasMore: start + size < (list || []).length
   }
-}
-
-/** 标题 / 正文 / 标签包含匹配（不区分大小写） */
-export function search(list, keyword) {
-  const key = String(keyword || '').trim().toLowerCase()
-  if (!key) return []
-  return (list || []).filter((item) => {
-    const haystack = [item.title, item.body, ...(item.tags || [])].join(' ').toLowerCase()
-    return haystack.includes(key)
-  })
 }

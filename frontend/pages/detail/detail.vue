@@ -183,7 +183,7 @@ async function bootstrap(force = false) {
     startEnter()
   } catch (err) {
     console.error('[detail] load failed', err)
-    loadError.value = '检查 mock 数据是否完整，或稍后再试'
+    loadError.value = '检查后端服务是否已启动，或稍后再试'
     loadingPage.value = false
   }
 }

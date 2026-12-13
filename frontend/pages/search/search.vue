@@ -42,7 +42,7 @@
         title="搜索失败"
         :desc="error"
         action-text="重试"
-        @action="runSearch(true)"
+        @action="runSearch"
       />
 
       <StateView
@@ -78,7 +78,7 @@ import {
 import MasonryFeed from '@/components/MasonryFeed/MasonryFeed.vue'
 import SearchBar from '@/components/SearchBar/SearchBar.vue'
 import StateView from '@/components/StateView/StateView.vue'
-import { loadContents, search } from '@/services/content'
+import { searchContents } from '@/services/content'
 import { addSearchHistory, clearSearchHistory, getSearchHistory } from '@/utils/storage'
 
 const PAGE_SIZE = 10
@@ -104,20 +104,19 @@ function syncHistory() {
   history.value = getSearchHistory()
 }
 
-async function runSearch(force = false) {
+async function runSearch() {
   const q = keyword.value.trim()
   if (!q) return
   mode.value = 'results'
   loading.value = true
   error.value = ''
   try {
-    const contents = await loadContents(force)
-    results.value = search(contents, q)
+    results.value = await searchContents(q)
     shownCount.value = Math.min(PAGE_SIZE, results.value.length)
     syncItems()
   } catch (err) {
     console.error('[search] failed', err)
-    error.value = '检查 mock 数据是否完整，或稍后再试'
+    error.value = '检查后端服务是否已启动，或稍后再试'
   } finally {
     loading.value = false
     uni.stopPullDownRefresh()
@@ -129,14 +128,14 @@ function onConfirm() {
   if (!q) return
   addSearchHistory(q)
   syncHistory()
-  runSearch(false)
+  runSearch()
 }
 
 function useHistory(term) {
   keyword.value = term
   addSearchHistory(term)
   syncHistory()
-  runSearch(false)
+  runSearch()
 }
 
 function onClear() {
@@ -187,7 +186,7 @@ onReachBottom(onLoadMore)
 
 onPullDownRefresh(async () => {
   if (mode.value === 'results' && keyword.value.trim()) {
-    await runSearch(false)
+    await runSearch()
   } else {
     uni.stopPullDownRefresh()
   }
@@ -202,7 +201,7 @@ onLoad((options) => {
     autofocus.value = false
     addSearchHistory(query)
     syncHistory()
-    runSearch(false)
+    runSearch()
   }
 })
 

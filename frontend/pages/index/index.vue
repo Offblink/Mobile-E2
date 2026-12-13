@@ -119,7 +119,7 @@ async function load(force = false) {
     favoriteIds.value = getFavorites().map((item) => Number(item.id))
   } catch (err) {
     console.error('[index] load failed', err)
-    error.value = '检查 mock 数据是否完整，或稍后再试'
+    error.value = '检查后端服务是否已启动，或稍后再试'
   } finally {
     loading.value = false
   }

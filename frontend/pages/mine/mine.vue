@@ -41,7 +41,8 @@
         :max="4"
       />
       <text class="summary">覆盖 {{ radar.covered }}/8 类 · 可推荐 {{ radar.total }} 条</text>
-      <text class="note">每类预置 4 条；长按「不再推荐」会改变这张图</text>
+      <text v-if="contentsError" class="note error-note">后端未连接，推荐覆盖暂不可用</text>
+      <text v-else class="note">每类预置 4 条；长按「不再推荐」会改变这张图</text>
     </view>
 
     <view class="menu">
@@ -127,6 +128,7 @@ import {
 const categories = CATEGORIES
 
 const radarRef = ref(null)
+const contentsError = ref(false)
 const profile = ref(null)
 const stats = ref({ favorites: 0, feedback: 0 })
 const radar = ref({ values: new Array(8).fill(0), covered: 0, total: 0 })
@@ -244,8 +246,10 @@ onShow(async () => {
   console.log('[lifecycle] mine onShow')
   try {
     await loadContents()
+    contentsError.value = false
   } catch (err) {
     console.error('[mine] load contents failed', err)
+    contentsError.value = true
   }
   refresh()
   nextTick(() => {
@@ -428,6 +432,10 @@ onUnload(() => {
   font-size: 20rpx;
   line-height: 32rpx;
   color: var(--m2-muted);
+}
+
+.error-note {
+  color: var(--m2-danger);
 }
 
 .menu {
