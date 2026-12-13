@@ -1,0 +1,95 @@
+{
+  "easycom": {
+    "autoscan": true
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "发现",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark",
+        "onReachBottomDistance": 80,
+        "backgroundColor": "#FBF7EF",
+        "backgroundColorTop": "#FBF7EF",
+        "backgroundColorBottom": "#FBF7EF"
+      }
+    },
+    {
+      "path": "pages/search/search",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "搜索",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark",
+        "onReachBottomDistance": 80,
+        "backgroundColor": "#FBF7EF"
+      }
+    },
+    {
+      "path": "pages/detail/detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "详情",
+        "backgroundColor": "#FBF7EF"
+      }
+    },
+    {
+      "path": "pages/favorites/favorites",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "收藏",
+        "backgroundColor": "#FBF7EF"
+      }
+    },
+    {
+      "path": "pages/mine/mine",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的",
+        "backgroundColor": "#FBF7EF"
+      }
+    },
+    {
+      "path": "pages/lab/routes",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "路由演示",
+        "backgroundColor": "#FBF7EF"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Mobile-E2",
+    "navigationBarBackgroundColor": "#FBF7EF",
+    "backgroundColor": "#F3EDE2",
+    "backgroundColorTop": "#F3EDE2",
+    "backgroundColorBottom": "#F3EDE2",
+    "rpxCalcMaxDeviceWidth": 480,
+    "rpxCalcBaseDeviceWidth": 480
+  },
+  "tabBar": {
+    "color": "#756D60",
+    "selectedColor": "#2F6B4F",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "fontSize": "13px",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/favorites/favorites",
+        "text": "收藏"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  }
+}
