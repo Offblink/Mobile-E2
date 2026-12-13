@@ -1,0 +1,26 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: mobile-e2-server
+  profiles:
+    # 真实数据库口令只放在本机 application-local.yml（gitignore）
+    include: local
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/mobile_e2?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: mobile_e2
+    password: CHANGE_ME
+    hikari:
+      maximum-pool-size: 8
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  jackson:
+    time-zone: Asia/Shanghai
+
+logging:
+  level:
+    org.hibernate.SQL: warn
