@@ -1,43 +1,39 @@
 package com.offblink.mobilee2.content;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 
-@Entity
-@Table(name = "content")
+@TableName("content")
 public class Content {
 
-    @Id
+    /** 内容 id 由 seed 预置，不交给数据库自增。 */
+    @TableId(value = "id", type = IdType.INPUT)
     private Integer id;
 
-    @Column(nullable = false, length = 60)
     private String title;
 
-    @Column(name = "color_key", nullable = false, length = 16)
+    @TableField("color_key")
     private String colorKey;
 
-    @Column(nullable = false, length = 16)
     private String ratio;
 
     /** 主标签在前，逗号分隔，例如「家居,收纳」 */
-    @Column(nullable = false, length = 120)
     private String tags;
 
-    @Column(name = "author_name", nullable = false, length = 32)
+    @TableField("author_name")
     private String authorName;
 
-    @Column(name = "like_count", nullable = false)
+    @TableField("like_count")
     private int likeCount;
 
-    @Column(name = "base_score", nullable = false)
+    @TableField("base_score")
     private int baseScore;
 
-    @Column(name = "published_days_ago", nullable = false)
+    @TableField("published_days_ago")
     private int publishedDaysAgo;
 
-    @Column(nullable = false, length = 2000)
     private String body;
 
     public Content() {

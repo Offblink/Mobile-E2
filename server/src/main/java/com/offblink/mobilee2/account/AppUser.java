@@ -1,36 +1,28 @@
 package com.offblink.mobilee2.account;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 
-@Entity
-@Table(name = "app_user", uniqueConstraints = @UniqueConstraint(
-        name = "uk_app_user_nickname", columnNames = "nickname"))
+@TableName("app_user")
 public class AppUser {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    @Column(nullable = false, length = 32)
     private String nickname;
 
     /** 每次登录刷新；前端只保存，用于后续扩展鉴权。 */
-    @Column(nullable = false, length = 64)
     private String token;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+    @TableField("created_at")
+    private LocalDateTime createdAt;
 
-    @Column(name = "last_login_at", nullable = false)
-    private Instant lastLoginAt;
+    @TableField("last_login_at")
+    private LocalDateTime lastLoginAt;
 
     public AppUser() {
     }
@@ -59,19 +51,19 @@ public class AppUser {
         this.token = token;
     }
 
-    public Instant getCreatedAt() {
+    public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(Instant createdAt) {
+    public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
-    public Instant getLastLoginAt() {
+    public LocalDateTime getLastLoginAt() {
         return lastLoginAt;
     }
 
-    public void setLastLoginAt(Instant lastLoginAt) {
+    public void setLastLoginAt(LocalDateTime lastLoginAt) {
         this.lastLoginAt = lastLoginAt;
     }
 }

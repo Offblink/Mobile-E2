@@ -14,13 +14,16 @@ spring:
     hikari:
       maximum-pool-size: 8
       connection-timeout: 5000
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: update
+  sql:
+    init:
+      # resources/schema.sql 只做 CREATE TABLE IF NOT EXISTS，可重复执行
+      mode: always
+      encoding: UTF-8
   jackson:
     time-zone: Asia/Shanghai
 
-logging:
-  level:
-    org.hibernate.SQL: warn
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false

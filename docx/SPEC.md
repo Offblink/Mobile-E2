@@ -15,7 +15,7 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 
 ### 0.1 v1.3 后端改造（本节优先于下文旧描述）
 
-- 后端：Spring Boot 3.3.5 + Spring Data JPA + MySQL 8，端口 `8090`。
+- 后端：Spring Boot 3.3.5 + MyBatis-Plus 3.5.9 + MySQL 8，端口 `8090`。
 - 数据：MySQL `mobile_e2.content`；首次启动由 `server/src/main/resources/seed/contents.json` 播种 32 条。
 - 接口：`GET /api/contents`、`GET /api/contents/search?q=`、`POST /api/login`、`GET /api/health`。
 - 账号：昵称登录写入 MySQL `app_user`，返回 `userId / nickname / token`；前端只保存登录态。
@@ -36,7 +36,7 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 |---|---|---|
 | 分组 | **单人独立完成** | 划线 1「改为都一个人」 |
 | 运行端 | **只做 H5**；Boot 直接托管，也支持 HBuilderX 运行 H5 | 划线 7「只运行到 h5 即可」 |
-| 后端 / API | **做**：Spring Boot 3.3.5 + JPA + MySQL 8，端口 8090 | 本轮指令 |
+| 后端 / API | **做**：Spring Boot 3.3.5 + MyBatis-Plus 3.5.9 + MySQL 8，端口 8090 | 本轮指令 |
 | 数据源 | MySQL `mobile_e2.content`，首次启动由服务端 `seed/contents.json` 播种 | 本轮指令 |
 | 推荐计算 | **前端本地计算**，不依赖服务端 | 本轮指令 |
 | 反馈存储 | 本地 `m2_feedback_v1` | 本轮指令 |

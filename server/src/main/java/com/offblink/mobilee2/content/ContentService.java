@@ -2,23 +2,24 @@ package com.offblink.mobilee2.content;
 
 import java.util.List;
 
-import org.springframework.data.domain.Sort;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ContentService {
 
-    private final ContentRepository repository;
+    private final ContentMapper contentMapper;
 
-    public ContentService(ContentRepository repository) {
-        this.repository = repository;
+    public ContentService(ContentMapper contentMapper) {
+        this.contentMapper = contentMapper;
     }
 
     /** 全量内容，按 id 升序；首页 / 详情 / 雷达图共用。 */
     @Transactional(readOnly = true)
     public List<ContentDto> list() {
-        return repository.findAll(Sort.by(Sort.Direction.ASC, "id"))
+        return contentMapper.selectList(new LambdaQueryWrapper<Content>()
+                        .orderByAsc(Content::getId))
                 .stream()
                 .map(ContentDto::from)
                 .toList();
@@ -31,7 +32,12 @@ public class ContentService {
         if (query.isEmpty()) {
             return List.of();
         }
-        return repository.search(query)
+        LambdaQueryWrapper<Content> wrapper = new LambdaQueryWrapper<>();
+        wrapper.and(w -> w.like(Content::getTitle, query)
+                        .or().like(Content::getBody, query)
+                        .or().like(Content::getTags, query))
+                .orderByAsc(Content::getId);
+        return contentMapper.selectList(wrapper)
                 .stream()
                 .map(ContentDto::from)
                 .toList();

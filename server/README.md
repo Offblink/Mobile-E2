@@ -1,6 +1,6 @@
 # Mobile-E2 Server
 
-Spring Boot 3.3.5 + Spring Data JPA + MySQL 8，同时托管 H5 前端。
+Spring Boot 3.3.5 + MyBatis-Plus 3.5.9 + MySQL 8，同时托管 H5 前端。
 
 ## 一键启动
 
@@ -43,7 +43,7 @@ FLUSH PRIVILEGES;
 
 复制 `src/main/resources/application-local.yml.example` 为 `application-local.yml`，填入同一个口令。该文件已在 `.gitignore` 中，不进仓库。
 
-表由 `ddl-auto=update` 自动创建；首次启动时 `ContentSeeder` 读取 `src/main/resources/seed/contents.json` 写入 32 条数据，表里已有数据则跳过。
+表由 `src/main/resources/schema.sql` 在启动时创建（`CREATE TABLE IF NOT EXISTS`，可重复执行）；首次启动时 `ContentSeeder` 用 MyBatis-Plus 读取 `src/main/resources/seed/contents.json` 写入 32 条数据，表里已有数据则跳过。
 
 昵称登录由 `AuthService` 写入 `app_user`：同一昵称复用同一条记录，每次登录刷新 token；本项目没有密码体系。
 

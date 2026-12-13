@@ -9,7 +9,7 @@
 
 - 项目：《移动应用开发（AI 赋能版）》实验二，UniApp **只做 H5**。
 - 已锁定：单人、**Spring Boot 3 + MySQL 8 内容服务**、服务器昵称登录、绿色主题、搜索独立页、详情横向翻页（左进右退）、我的页雷达图。
-- 当前：`frontend/` 与 `server/` 均已实现；H5 构建产物已内嵌 `server/src/main/resources/static/`；本地 git 8 批提交。
+- 当前：`frontend/` 与 `server/` 均已实现；H5 构建产物已内嵌 `server/src/main/resources/static/`；已推 GitHub `Offblink/Mobile-E2`（main）。
 - 双击项目根目录 `启动服务器.cmd`：检查 MySQL → Maven 打包 → 启动 Boot → 健康检查 → 自动打开 `http://127.0.0.1:8090/`。
 - 后端端口 8090；API `/api/contents`、`/api/contents/search`、`/api/health`。
 - 推荐排序、收藏、搜索历史、反馈仍在浏览器本地；昵称账号写入 MySQL `app_user`。
@@ -22,9 +22,9 @@
 | `Mobile-E2/docx/DESIGN.md` | v1.2 | UI/UX、tokens、组件、页面线框、动效 |
 | `Mobile-E2/docx/HANDOFF.md` | 本文件 | 交接说明 |
 | `Mobile-E2/frontend/` | 完成 | HBuilderX uni-app（Vue 3）H5 工程 |
-| `Mobile-E2/server/` | 完成 | Spring Boot 3.3.5 + JPA + MySQL 8 |
+| `Mobile-E2/server/` | 完成 | Spring Boot 3.3.5 + MyBatis-Plus 3.5.9 + MySQL 8 |
 | `Mobile-E2/启动服务器.cmd` | 完成 | 一键启动后端并打开前端 |
-| git 仓库 | 完成 | 本地 master，8 批提交；未推远端 |
+| git 仓库 | 完成 | GitHub `Offblink/Mobile-E2` main；本地 main 跟踪 origin/main |
 
 已完成：
 
@@ -44,7 +44,7 @@
 |---|---|
 | 分组 | 单人独立完成，任务 5 也不分组 |
 | 运行端 | 只做 H5；Boot 托管，也支持 HBuilderX 运行 H5 |
-| 后端 / API | **Spring Boot 3.3.5 + Spring Data JPA + MySQL 8**，端口 8090 |
+| 后端 / API | **Spring Boot 3.3.5 + MyBatis-Plus 3.5.9 + MySQL 8**，端口 8090 |
 | 数据源 | MySQL `mobile_e2.content`；首启由 `server/src/main/resources/seed/contents.json` 播种 |
 | 推荐 | 前端本地计算；服务端只提供内容与搜索 |
 | 反馈 | 本地 `m2_feedback_v1` |
@@ -111,8 +111,8 @@ Mobile-E2/
    ├─ run.cmd                 启动 jar
    ├─ docs/schema.sql         MySQL 建库 / 建表参考
    ├─ src/main/java/com/offblink/mobilee2/
-   │  ├─ content/             实体 / DTO / Repository / Service / Controller / Seeder
-   │  ├─ account/             AppUser / 登录 Controller / Service / Repository
+   │  ├─ content/             实体 / DTO / Mapper / Service / Controller / Seeder
+   │  ├─ account/             AppUser / 登录 Controller / Service / Mapper
    │  ├─ config/WebConfig     CORS
    │  └─ system/HealthController
    └─ src/main/resources/

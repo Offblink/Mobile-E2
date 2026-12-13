@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 首次启动时把 seed/contents.json 写入 MySQL。
@@ -22,18 +23,19 @@ public class ContentSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ContentSeeder.class);
 
-    private final ContentRepository repository;
+    private final ContentMapper contentMapper;
     private final ObjectMapper objectMapper;
 
-    public ContentSeeder(ContentRepository repository, ObjectMapper objectMapper) {
-        this.repository = repository;
+    public ContentSeeder(ContentMapper contentMapper, ObjectMapper objectMapper) {
+        this.contentMapper = contentMapper;
         this.objectMapper = objectMapper;
     }
 
     @Override
+    @Transactional
     public void run(String... args) throws Exception {
-        long existing = repository.count();
-        if (existing > 0) {
+        Long existing = contentMapper.selectCount(null);
+        if (existing != null && existing > 0) {
             log.info("Content table already has {} rows, skip seeding.", existing);
             return;
         }
@@ -44,7 +46,7 @@ public class ContentSeeder implements CommandLineRunner {
             List<SeedContent> seeds = objectMapper.readValue(reader, new TypeReference<List<SeedContent>>() {
             });
             List<Content> rows = seeds.stream().map(SeedContent::toEntity).toList();
-            repository.saveAll(rows);
+            rows.forEach(contentMapper::insert);
             log.info("Seeded {} contents into MySQL.", rows.size());
         }
     }

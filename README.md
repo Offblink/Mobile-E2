@@ -28,7 +28,7 @@
 | 层 | 选型 |
 |---|---|
 | 前端 | UniApp、Vue 3 `<script setup>`、H5、rpx |
-| 后端 | Spring Boot 3.3.5、Spring Data JPA、内嵌 Tomcat |
+| 后端 | Spring Boot 3.3.5、MyBatis-Plus 3.5.9、内嵌 Tomcat |
 | 数据库 | MySQL 8（`mobile_e2`） |
 | 构建 | HBuilderX（H5）/ Maven Wrapper（后端） |
 | 部署 | Spring Boot 同时托管 `/api/*` 与 `static/` 下的 H5 |
