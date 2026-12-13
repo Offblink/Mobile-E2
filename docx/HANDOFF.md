@@ -54,6 +54,7 @@
 | 搜索 | 独立页 `pages/search/search`；搜索历史**只在该页**，我的页不显示 |
 | 相关推荐 | **做**；详情页 2~3 条；点击 `navigateTo` 入栈，返回逐层回退 |
 | 我的页 | 统计两列（收藏 / 已减少推荐）+ 推荐覆盖雷达图；无搜索历史 |
+| 我的收藏子页 | 「我的 → 统计收藏」打开 `pages/my-favorites/my-favorites`，带返回；收藏 tab 根页不带返回 |
 | 雷达图 | 正八边形，8 个分类，4 圈；canvas 绘制 |
 | 路由演示 | `pages/lab/routes` 仅课程任务 2 验收，非产品功能 |
 | AI 工具 | omp |
@@ -96,10 +97,12 @@ Mobile-E2/
 ├─ docx/                      SPEC / DESIGN / HANDOFF
 ├─ 启动服务器.cmd             一键启动 Boot + 打开 H5
 ├─ frontend/                  uni-app H5 源码
-│  ├─ pages/                  index / search / detail / favorites / mine / lab
+│  ├─ pages/                  index / search / detail / favorites / my-favorites / mine / lab
 │  ├─ components/             ContentCard / MasonryFeed / NotInterestedMask / SearchBar
+│  │                          FavoritesView / CoverageRadar
 │  │                          StateView / SkeletonCard / CoverageRadar
 │  ├─ services/               content.js（列表/搜索/分页）· account.js（登录）
+│  ├─ composables/            useFavorites.js（收藏 tab 与我的收藏子页共用）
 │  ├─ utils/                  request / config / storage / recommend / colors / format / motion
 │  └─ static/                 无 mock；静态资源为空
 └─ server/
@@ -154,7 +157,8 @@ Mobile-E2/
 | 首页 | `pages/index/index` | 是 | 推荐流；搜索框只是入口 |
 | 搜索 | `pages/search/search` | 否 | 自动聚焦；历史；结果；`q` 可选 |
 | 详情 | `pages/detail/detail` | 否 | `id`；收藏；不感兴趣；相关推荐 |
-| 收藏 | `pages/favorites/favorites` | 是 | 本地快照；长按取消 |
+| 收藏 | `pages/favorites/favorites` | 是 | tab 根页；本地快照；无返回 |
+| 我的收藏 | `pages/my-favorites/my-favorites` | 否 | 「我的 → 收藏」子页；带返回 |
 | 我的 | `pages/mine/mine` | 是 | 登录、两列统计、雷达、设置 |
 | 路由演示 | `pages/lab/routes` | 否 | 四种路由 API 验收，非产品 |
 
@@ -164,6 +168,7 @@ Mobile-E2/
 - 详情相关推荐 → 详情：`navigateTo`，同样左滑进入；返回右滑逐层回退。
 - 首页搜索框 → 搜索页：`navigateTo`。
 - 搜索 / 详情返回：`navigateBack`；栈底 `reLaunch` 首页。
+- 我的统计收藏 → `pages/my-favorites/my-favorites`：`navigateTo`，左上角返回我的。
 - 退出登录：`reLaunch` 首页。
 - `redirectTo` 只在 `pages/lab/routes` 演示。
 
@@ -234,7 +239,7 @@ ranked = 按上面同一套分数排序
 ### 9.3 雷达图
 
 - 8 轴 = 8 个主分类；轴值 = 当前可推荐内容按主分类计数；轴最大 4。
-- 摘要：「覆盖 X/8 类 · 可推荐 N 条」。
+- 不显示可见摘要/说明；卡片 `aria-label` 含覆盖数。
 - 页面 `onShow` 重算；canvas 未就绪时 `setTimeout(0)` 重绘。
 - 全 0：中心「暂无推荐」。
 
@@ -292,7 +297,7 @@ ranked = 按上面同一套分数排序
 - 详情参数、收藏、进入左滑、返回右滑。
 - 相关推荐 2~3 条，A→B→C 逐层返回。
 - 搜索页历史 / 结果 / 空态；我的页无历史。
-- 收藏 / 登录 / 反馈刷新不丢。
+- 收藏 / 登录 / 反馈刷新不丢；收藏 tab 无返回，我的收藏子页有返回。
 - 雷达图 8 轴、4 圈；反馈后变化。
 - 路由演示四种 API。
 - 停止后端时错误态，重启后可「重新加载」。
