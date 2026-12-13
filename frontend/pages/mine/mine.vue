@@ -11,7 +11,7 @@
       <view class="profile-info">
         <text class="profile-name">{{ profile ? profile.nickname : '点击登录' }}</text>
         <text class="profile-meta">
-          {{ profile ? '已登录 · 服务器账号' : '输入昵称后保存到服务器' }}
+          {{ profile ? '已登录' : '登录后开始使用' }}
         </text>
       </view>
       <text v-if="!profile" class="profile-arrow">›</text>
@@ -85,7 +85,7 @@
 
     <view v-if="loginOpen" class="sheet-mask" @click="closeLogin">
       <view class="sheet" @click.stop>
-        <text class="sheet-title">点击登录</text>
+        <text class="sheet-title">登录</text>
         <input
           v-model="nickname"
           class="sheet-input"
@@ -124,9 +124,7 @@ import {
   getFavorites,
   getFeedback,
   getProfile,
-  saveProfile,
-  set,
-  KEYS
+  saveProfile
 } from '@/utils/storage'
 
 const categories = CATEGORIES
@@ -237,15 +235,13 @@ function clearCache() {
 function about() {
   uni.showModal({
     title: '关于 Mobile-E2',
-    content: '版本 1.0.0\nH5 内容发现应用，数据与推荐全部在本地。',
+    content: '版本 1.0.0\nH5 内容发现应用',
     showCancel: false,
     confirmText: '知道了'
   })
 }
 
 function goFavorites() {
-  // 记住入口，收藏页左上角返回时回到「我的」
-  set(KEYS.favBack, 'mine')
   uni.switchTab({ url: '/pages/favorites/favorites' })
 }
 
@@ -524,7 +520,8 @@ onUnload(() => {
 .sheet-mask {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  /* 高于 H5 原生 tabBar（998），否则登录面板底部会被 tab 栏盖住 */
+  z-index: 1200;
   background: var(--m2-scrim);
   display: flex;
   align-items: flex-end;

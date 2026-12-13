@@ -1,14 +1,9 @@
 <template>
   <view class="m2-shell m2-shell--tab page-fav">
     <view class="head">
-      <view class="head-top">
-        <view class="back" role="button" aria-label="返回" @click="goBack">
-          <text class="back-icon">‹</text>
-        </view>
-        <view class="title-row">
-          <text class="h1">收藏</text>
-          <text v-if="favorites.length" class="count">{{ favorites.length }}</text>
-        </view>
+      <view class="title-row">
+        <text class="h1">收藏</text>
+        <text v-if="favorites.length" class="count">{{ favorites.length }}</text>
       </view>
       <text class="sub">只存在这台设备</text>
     </view>
@@ -40,7 +35,7 @@
 import { ref } from 'vue'
 import { onHide, onLoad, onReady, onShow, onUnload } from '@dcloudio/uni-app'
 import MasonryFeed from '@/components/MasonryFeed/MasonryFeed.vue'
-import { KEYS, get, getFavorites, remove, removeFavorite } from '@/utils/storage'
+import { getFavorites, removeFavorite } from '@/utils/storage'
 
 const favorites = ref([])
 
@@ -71,17 +66,6 @@ function goHome() {
   uni.switchTab({ url: '/pages/index/index' })
 }
 
-function goBack() {
-  const pages = getCurrentPages()
-  if (pages.length > 1) {
-    uni.navigateBack()
-    return
-  }
-  const from = get(KEYS.favBack, '')
-  remove(KEYS.favBack)
-  uni.switchTab({ url: from === 'mine' ? '/pages/mine/mine' : '/pages/index/index' })
-}
-
 onLoad(() => {
   console.log('[lifecycle] favorites onLoad')
   refresh()
@@ -108,28 +92,6 @@ onUnload(() => {
 <style scoped>
 .head {
   padding: 40rpx 24rpx 24rpx;
-}
-
-.head-top {
-  display: flex;
-  align-items: center;
-  margin-left: -16rpx;
-}
-
-.back {
-  width: 72rpx;
-  height: 72rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.back-icon {
-  font-size: 48rpx;
-  line-height: 1;
-  color: var(--m2-ink);
-  margin-top: -6rpx;
 }
 
 .title-row {

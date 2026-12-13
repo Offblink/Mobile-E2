@@ -7,8 +7,7 @@ export const KEYS = Object.freeze({
   searchHistory: 'm2_search_history_v1',
   profile: 'm2_profile_v1',
   feedback: 'm2_feedback_v1',
-  seed: 'm2_rec_seed',
-  favBack: 'm2_fav_back'
+  seed: 'm2_rec_seed'
 })
 
 /** 读取存储；空字符串 / null / undefined 视为缺失 */
@@ -168,4 +167,6 @@ export function ensureSeed() {
 
 export function clearAllLocal() {
   Object.keys(KEYS).forEach((name) => remove(KEYS[name]))
+  // 旧版本的收藏页入口标记，已不再使用
+  remove('m2_fav_back')
 }
