@@ -1,7 +1,8 @@
 # Mobile-E2 · 产品与技术规格（SPEC）
 
-> 版本 v1.3 · 2026-12-13
+> 版本 v1.4 · 2026-12-13
 > 关联：`DESIGN.md`（UI/UX 设计）、`../../实验二-要求整理.md`（课程要求）
+> v1.4 变更：详情改为整页横向翻页（左进右退），移除缩放转场；收藏页增加返回；昵称登录改为走 Spring Boot / MySQL。
 > v1.3 变更（用户口径）：新增 Spring Boot 3 + MySQL 8 内容服务，H5 由 Boot 托管；双击 `启动服务器.cmd` 自动启动并打开前端。
 > v1.2 变更：恢复详情页「相关推荐」，点击用 `navigateTo` 入栈、返回逐层回退；搜索独立成页，历史只在该页。
 > v1.1 变更：主题色改绿；删除后端 API 与 MySQL，改本地 mock 数据；我的页新增推荐覆盖雷达图；新增课程路由演示页。
@@ -16,7 +17,8 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 
 - 后端：Spring Boot 3.3.5 + Spring Data JPA + MySQL 8，端口 `8090`。
 - 数据：MySQL `mobile_e2.content`；首次启动由 `server/src/main/resources/seed/contents.json` 播种 32 条。
-- 接口：`GET /api/contents`、`GET /api/contents/search?q=`、`GET /api/health`。
+- 接口：`GET /api/contents`、`GET /api/contents/search?q=`、`POST /api/login`、`GET /api/health`。
+- 账号：昵称登录写入 MySQL `app_user`，返回 `userId / nickname / token`；前端只保存登录态。
 - H5：构建产物内嵌 `server/src/main/resources/static/`，由 Boot 在 `/` 托管；同源时 `API_BASE=/api`，HBuilderX 开发端口用 `http://<host>:8090/api`。
 - 一键启动：双击 `启动服务器.cmd` → 检查 MySQL → Maven 打包 → 启动 Boot → 健康检查 → 打开 `http://127.0.0.1:8090/`。
 - 仍保持本地：推荐排序、收藏、搜索历史、昵称登录、不感兴趣反馈（没有多用户账号）。
@@ -49,7 +51,7 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 ### 1.3 非目标
 
 - 不做多用户账号、内容管理后台、评论 / 私信 / 关注；不做小程序 / App 端。
-- 不做注册 / 登录服务端账号（只做本地登录态）。
+- 不做密码 / 注册体系；昵称登录由 Spring Boot 记录到 `app_user`。
 - 不做评论、私信、关注、发布、上传。
 - 不做小程序 / App 端，不做原生插件。
 - 不做机器学习推荐，只做可解释的加权排序。
@@ -95,7 +97,7 @@ Mobile-E2 (H5)
 |---|---|---|---|---|
 | 首页 | `pages/index/index` | 是 | 无 | 推荐流；搜索入口 |
 | 搜索 | `pages/search/search` | 否 | `q`（可选） | 搜索输入、历史、结果 |
-| 详情 | `pages/detail/detail` | 否 | `id`、`zoom` | 正文、收藏、不感兴趣、相关推荐 |
+| 详情 | `pages/detail/detail` | 否 | `id` | 正文、收藏、不感兴趣、相关推荐 |
 | 收藏 | `pages/favorites/favorites` | 是 | 无 | 本地收藏列表 |
 | 我的 | `pages/mine/mine` | 是 | 无 | 登录态、统计、雷达图、设置 |
 | 路由演示 | `pages/lab/routes` | 否 | `from` | 任务 2 四种路由 API 验收 |
@@ -171,17 +173,15 @@ distribute(items):
 - 本地数据按排序结果切片，`page` 递增；footer 显示「加载中…」/「已经到底啦」。
 - 客户端按 `id` 去重，防止重排造成重复。
 
-#### FR-05 卡片点击与缩放转场
+#### FR-05 卡片点击与横向翻页
 
-- 点击**首页卡片**先量源矩形，再 `uni.navigateTo({ url: '/pages/detail/detail?id=' + id + '&zoom=1' })`。
-- 转场参考 `Offblink/Mobile-Design` 的 `blinvo-design/zoom-transition`：**整页容器变形**，不是淡入淡出。
-  - 源矩形：`uni.createSelectorQuery().select('#card-<id>').boundingClientRect()` 得到 `x/y/w/h`，写入 `uni.setStorageSync('m2_zoom_src', {...rect, id, colorKey, ratio, title})`。
-  - 详情页先渲染 `position: fixed` 的「飞行层」（同色块 + 标题），起点 `translate(x,y) scale(w/W, h/H)`，`transform-origin: 0 0`，宽高**分开算**。
-  - 下一帧量详情 hero 矩形，飞行层过渡到该矩形；进场 **280ms**，`cubic-bezier(.4,0,.2,1)`。
-  - 结束移除飞行层，显示正文；转场期间 `busy` 拦截点击。
-  - 退场反向：hero → 源矩形，**240ms**，结束后 `navigateBack()`。
-  - 页面级转场**不加弹簧回弹**；这是动效双轨的唯一例外。
-- 测量失败、`prefers-reduced-motion`、非 H5：跳过转场，直接 `navigateTo`。
+- 点击卡片直接 `uni.navigateTo({ url: '/pages/detail/detail?id=' + id })`，不量源矩形、不写 storage。
+- 详情页是 `position: fixed; inset: 0` 的整页面板：
+  - 初帧 `translateX(100%)`（在屏幕右侧）；
+  - 下一帧切到 `translateX(0)`，280ms `cubic-bezier(.4,0,.2,1)`，即**左滑进入**；
+  - 顶部栏、正文滚动区、底部操作栏一起平移。
+- 返回：面板 `translateX(0) → 100%`，240ms 后 `navigateBack()`，即**右滑返回**。
+- `prefers-reduced-motion: reduce`：跳过动画，直接显示 / 返回。
 - 刚触发过长按则忽略本次 click（`suppressClick` 布尔标记，由 click 处理器消费）。
 
 #### FR-06 长按遮罩
@@ -272,7 +272,7 @@ distribute(items):
   - 优先与当前内容共享至少一个标签；
   - 使用 §4 同一套分数排序（热度 + 新鲜度 + 标签负反馈 + 稳定扰动）；
   - 共享标签不足 2 条时，用全局最高分补足，最多 3 条。
-- 每条是紧凑行：96rpx 色块 + 标题（1 行）+ 主标签；点击 `uni.navigateTo({ url: '/pages/detail/detail?id=' + id + '&zoom=0' })`。
+- 每条是紧凑行：96rpx 色块 + 标题（1 行）+ 主标签；点击 `uni.navigateTo({ url: '/pages/detail/detail?id=' + id })`，同样左滑进入。
 - **用 `navigateTo` 入栈，不用 `redirectTo`**：A → B → C 后返回是 C → B → A → 首页。
 - 相关推荐里不做长按遮罩；不感兴趣只在首页卡片与当前详情操作。
 - 相关推荐为空：不显示该区块，不留空白占位。
@@ -284,9 +284,10 @@ distribute(items):
 
 #### FR-14 返回
 
-- 仅当 `zoom=1` 且详情页实例保留了源矩形（`zoomSrc`）：先执行 FR-05 的反向缩放（hero → 源矩形，240ms），结束后 `navigateBack()`。
-- 从相关推荐进入（`zoom=0` / 无源矩形）：直接 `navigateBack()`，回到上一条详情。
+- 详情页左上角返回 → 面板右滑 240ms → `navigateBack()`。
+- 从相关推荐进入的详情同样左滑进入、右滑返回；返回逐层回退。
 - 页面栈只有 1 层：`reLaunch` 首页。
+- 浏览器自带返回不会播放动画，属 H5 限制。
 
 ### 3.3 收藏页
 
@@ -294,7 +295,7 @@ distribute(items):
 
 - `onShow` 读取 `m2_favorites_v1`，按 `savedAt` 倒序。
 - 复用卡片组件与双列错位；离线可用。
-- 顶部显示「收藏 N」。
+- 顶部显示「收藏 N」，左上角有返回：从「我的 → 收藏」进入时回我的，从 tab 直接进入时回首页。
 
 #### FR-16 取消收藏
 
@@ -310,11 +311,12 @@ distribute(items):
 
 #### FR-18 登录态
 
-- 本地 key `m2_profile_v1`：`{ nickname, loggedAt }`。
-- 未登录：头像位「+」，文案「点击登录」。
-- 点击弹出底部面板：昵称输入（1~12 字）+「进入」。
-- 保存后 Toast「欢迎，<昵称>」；刷新后仍在。
-- 本地模拟登录，不请求任何接口。
+- 登录调用 `POST /api/login`，请求 `{ nickname }`；Spring Boot 在 MySQL `app_user` 中创建/复用昵称，返回 `{ userId, nickname, token }`。
+- 前端把返回结果存入 `m2_profile_v1`：`{ userId, nickname, token, loggedAt }`；刷新后仍在。
+- 未登录：头像位「+」，文案「点击登录」，副文案「输入昵称后保存到服务器」。
+- 点击弹出底部面板：昵称输入（1~12 字）+「进入」；后端不可用时 Toast「登录失败，请检查后端」，面板不关闭。
+- 登录成功 Toast「欢迎，<昵称>」，资料卡显示「已登录 · 服务器账号」。
+- 没有密码；退出登录只清本地 token，服务器记录保留。
 
 #### FR-19 统计
 
@@ -584,10 +586,10 @@ related(currentId, contents, feedbackIds, seed, limit = 3):
 |---|---|---|
 | `m2_favorites_v1` | array | 收藏卡片快照 |
 | `m2_search_history_v1` | array | 搜索历史，最多 8 条 |
-| `m2_profile_v1` | object | 本地昵称登录态 |
+| `m2_profile_v1` | object | 服务器返回的 `userId / nickname / token` |
 | `m2_feedback_v1` | array | 不感兴趣的内容 id，去重 |
 | `m2_rec_seed` | string | 推荐扰动种子，首次生成 |
-| `m2_zoom_src` | object | 缩放转场源矩形，读取后立即清除 |
+| `m2_fav_back` | string | 收藏页入口标记（`mine` / 空），返回后清除 |
 
 ### 5.5 加载流程
 
@@ -623,6 +625,7 @@ App 启动
 | `rank(contents, feedbackIds, seed)` | 按 §4 打分排序 |
 | `paginate(list, page, size)` | 切片 + `hasMore` |
 | `searchContents(q)` | 调用 `/api/contents/search` 做标题 / 正文 / 标签匹配 |
+| `services/account.js` | `loginToServer(nickname)` 调 `POST /api/login`，返回服务器账号 |
 | `related(currentId, contents, feedbackIds, seed, limit)` | 详情页相关推荐（共享标签优先） |
 | `coverage(contents, feedbackIds)` | 雷达图数据 |
 | `penalizedTags(contents, feedbackIds)` | 推荐说明 Top 3 |
@@ -674,7 +677,6 @@ Mobile-E2/
    │  ├─ SearchBar/SearchBar.vue
    │  ├─ StateView/StateView.vue
    │  ├─ SkeletonCard/SkeletonCard.vue
-   │  ├─ ZoomFlight/ZoomFlight.vue
    │  └─ CoverageRadar/CoverageRadar.vue
    ├─ services/
    │  └─ content.js
@@ -818,45 +820,35 @@ window.addEventListener('resize', onResize);
 | 色块卡片 | 自定义 `ContentCard` |
 | 双列错位 | 自定义 `MasonryFeed` |
 | 长按遮罩 | 自定义 `NotInterestedMask` |
-| 转场飞行层 | 自定义 `ZoomFlight`（仅 H5） |
+| 详情翻页 | 详情页内自绘 fixed 面板 + `translateX` 过渡（仅 H5） |
 | 雷达封装 | 自定义 `CoverageRadar` |
 | 空态 / 错误 / 骨架 | 自定义 `StateView` / `SkeletonCard` |
 
 参考仓库：`Offblink/Mobile-Design`（MIT）。只借鉴交互与动效纪律，不引入其静态库。
 
-### 7.11 缩放转场实现（H5）
+### 7.11 横向翻页实现（H5）
 
 ```text
 首页卡片 tap
-  ├─ suppressClick 为 true → 消费并 return
-  ├─ 量 #card-<id> 的矩形
-  ├─ 存 m2_zoom_src
-  └─ navigateTo /pages/detail/detail?id=<id>&zoom=1
+  └─ navigateTo /pages/detail/detail?id=<id>
 
 详情 onReady
-  ├─ 读 m2_zoom_src 到页面实例 zoomSrc；随后清除 storage
-  ├─ 缺失 / reduced-motion → 直接显示
-  ├─ 渲染 ZoomFlight（fixed，源矩形大小，同色块 + 标题）
-  ├─ 量 .detail-hero 矩形
-  ├─ 下一帧过渡到 hero 矩形（280ms）
-  ├─ transitionend + 320ms 超时兜底 → 移除飞行层、显示正文
-  └─ busy = false
+  ├─ 面板初始 class=phase-enter → translateX(100%)
+  ├─ 24ms 后 class=phase-active → translateX(0)，280ms
+  └─ 滚动区在面板内部，顶栏 / 操作栏固定于面板上下
 
 详情返回
-  ├─ busy 守卫
-  ├─ 用页面实例 zoomSrc 从 hero 缩回源矩形（240ms）
-  ├─ transitionend + 280ms 超时兜底
-  └─ navigateBack()
+  ├─ class=phase-exit → translateX(100%)，240ms
+  └─ 270ms 后 navigateBack()
 ```
 
 约束：
 
-- `m2_zoom_src` 读取后立即清除；**源矩形同时保存在详情页实例 `zoomSrc`，返回时用它，不再读 storage**。
-- 飞行层 `transform-origin: 0 0`，`translate + scale(w/W, h/H)`，宽高分开算。
-- 详情头部在飞行期间 `opacity: 0`，落位后显示。
-- `busy` 期间拦截返回 / 点击；必须有超时兜底。
-- 只对 H5 启用；`prefers-reduced-motion: reduce` 时跳过。
-- 转场不使用弹簧回弹。
+- 面板 `position: fixed; inset: 0`，`display:flex; flex-direction:column`；中段 `overflow-y:auto`。
+- 顶部栏与底部操作栏是面板的 flex 子项，不随正文滚动。
+- 不写 storage、不量矩形、不用飞行层；`zoom` 参数已移除。
+- `prefers-reduced-motion: reduce` 时直接显示 / 返回。
+- 相关推荐、搜索结果、收藏页进入详情使用同一套翻页。
 
 ### 7.12 雷达图实现
 
@@ -915,9 +907,9 @@ window.addEventListener('resize', onResize);
 - [ ] 点历史 chip 能填入并搜索；「清空」二次确认后历史为空。
 - [ ] 长按卡片出现卡片内 blur 遮罩，点「取消」关闭。
 - [ ] 点「不再推荐」卡片移除、Toast 正确、刷新后同类排序下降。
-- [ ] 详情页参数正确、收藏切换、返回缩放正确。
-- [ ] 详情页展示 2~3 条相关推荐；点击进入新详情；返回逐层回到上一条；为空时不显示区块。
-- [ ] 收藏页刷新后仍有数据；长按可取消收藏；空态可回首页。
+- [ ] 详情页参数正确、收藏切换、进入左滑、返回右滑。
+- [ ] 详情页展示 2~3 条相关推荐；点击左滑进入新详情；返回右滑逐层回到上一条；为空时不显示区块。
+- [ ] 收藏页刷新后仍有数据；左上角可返回；长按可取消收藏；空态可回首页。
 - [ ] 我的页可设置昵称，刷新后仍在；退出登录 `reLaunch` 回首页。
 - [ ] 搜索历史只在搜索页展示，可记录、可清空；我的页不出现搜索历史。
 - [ ] 我的页雷达图显示 8 类数据；反馈后图形变化；摘要正确。
@@ -1024,7 +1016,7 @@ window.addEventListener('resize', onResize);
 | M1 | `contents.json` 32 条、`content.js` 加载 / 排序 | 首页可出 10 条 |
 | M2 | 首页骨架、错位布局、卡片组件 | H5 首屏 |
 | M3 | 长按遮罩、反馈存储、排序变化 | 推荐闭环 |
-| M4 | 详情、搜索、EventChannel、缩放转场 | 任务 2 / 5 证据 |
+| M4 | 详情、搜索、EventChannel、横向翻页 | 任务 2 / 5 证据 |
 | M5 | 收藏、我的、登录、搜索页 | 任务 4 / 5 证据 |
 | M6 | 推荐覆盖雷达图、推荐说明 | 我的页完整 |
 | M7 | 错误态、响应式、可访问性、路由演示、验收 | 全量自测 |
@@ -1032,7 +1024,7 @@ window.addEventListener('resize', onResize);
 
 ## 附录 A · 快速参考
 
-**本地存储键**：`m2_favorites_v1`、`m2_search_history_v1`、`m2_profile_v1`、`m2_feedback_v1`、`m2_rec_seed`、`m2_zoom_src`
+**本地存储键**：`m2_favorites_v1`、`m2_search_history_v1`、`m2_profile_v1`、`m2_feedback_v1`、`m2_rec_seed`、`m2_fav_back`
 
 **颜色枚举**：`INK / MOSS / CLAY / PLUM / TEAL / SAND / INDIGO / OLIVE`
 

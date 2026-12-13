@@ -1,16 +1,17 @@
 # Mobile-E2 · UI/UX 设计（DESIGN）
 
-> 版本 v1.3 · 2026-12-13
+> 版本 v1.4 · 2026-12-13
 > 关联：`SPEC.md`（功能与技术方案）
 > 参考：`Offblink/Mobile-Design`（MIT）——只借交互与动效纪律，不引入其静态库
 > 实现约束：**大体使用 UniApp 内置组件**，只有签名面写自定义组件
+> v1.4 变更：详情由整页缩放改为左右横向翻页（左进右退）；收藏页加返回；登录文案改为服务器账号。
 > v1.3 变更：后端改为 Spring Boot 3 + MySQL 8，H5 由 Boot 托管；界面设计不变，只改数据来源与错误文案。
 > v1.2 变更：恢复详情页相关推荐，点击 `navigateTo` 入栈、返回逐层回退；搜索独立成页。
 > v1.1 变更：主题色改松绿；我的页新增推荐覆盖雷达图；无后端 / API。
 
 ## 0. 设计一句话
 
-> 暖纸底色上的编辑部色块卡片：双列错落、整页缩放进入、长按蒙上一层雾，我的页用一张正八边形雷达图看推荐覆盖。
+> 暖纸底色上的编辑部色块卡片：双列错落、整页左滑进入 / 右滑返回、长按蒙上一层雾，我的页用一张正八边形雷达图看推荐覆盖。
 
 不做图片流。每张卡的「封面」是一块枚举色 + 一个标题模块；内容靠排版、留白与色彩节奏成立。
 
@@ -22,7 +23,7 @@
 |---|---|
 | 纸页感 | 暖白底、发丝线、无重阴影、无玻璃导航 |
 | 编辑部 | 大标题、卡片色块、克制的元信息 |
-| 触感 | 卡片按压回弹、长按 500ms 进遮罩、整页缩放转场 |
+| 触感 | 卡片按压回弹、长按 500ms 进遮罩、整页横向翻页 |
 | 松绿 | 主题色 `#2F6B4F`，只给选中态 / 主按钮 / 收藏 / 雷达图 |
 | 内容优先 | 卡片之外不抢戏；无渐变装饰、无插画堆叠 |
 
@@ -30,7 +31,7 @@
 
 | 借 | 具体 |
 |---|---|
-| `blinvo-design/zoom-transition` | 整页容器变形：源矩形非等比放大，进 280ms / 出 240ms，`fast_out_slow_in`；页面转场不回弹 |
+| 页面转场纪律 | 整页横向翻页：进 280ms / 出 240ms，`fast_out_slow_in`；不回弹、不加弹簧 |
 | `blinvo-design/paint-select-list` | 长按入口：`HOLD_MS = 500`、`SLOP = 10px`、`suppressClick` 吞掉收尾 click |
 | `shared/tokens.css` 的暖纸 / 墨色 | `#FBF7EF` 纸底、`#211C14` 墨色、发丝线、单强调色纪律 |
 | 动效双轨 | 位移 / 缩放走 spatial 弹簧；颜色 / 透明度走 damped，绝不回弹 |
@@ -54,7 +55,7 @@
 - 不用图片占位符 / 图库图；没有图就是没有图，色块即封面。
 - 不在滚动容器上使用 `backdrop-filter`。
 - 不用自绘 tabBar 模拟原生；不造第二套图标体系。
-- 相关推荐不做长按遮罩、不做整页缩放；它是详情页内的一条继续阅读路径。
+- 相关推荐不做长按遮罩；它和详情一样用横向翻页继续阅读。
 
 ### 1.4 本轮变更
 
@@ -65,6 +66,8 @@
 | 搜索独立成页 | 搜索历史从我的页移到 `pages/search/search` |
 | 我的页加雷达图 | 正八边形雷达图，8 个分类，4 圈网格 |
 | 后端 / API | 数据来自 Spring Boot `/api/contents` + MySQL；界面设计不变，只改数据来源与错误文案 |
+| 详情转场 | 缩放转场 → 整页横向翻页（左进右退） |
+| 账号 | 「本地账号」→ 服务器昵称账号；登录走 `POST /api/login` |
 
 ## 2. Design Tokens
 
@@ -186,7 +189,7 @@
 | 雷达图首次绘制 | effects | opacity 0→1，200ms |
 | 骨架 shimmer | linear | 1.2s 循环 |
 
-`prefers-reduced-motion: reduce`：所有 transition 降到 0.01ms，shimmer 停止，缩放转场跳过。
+`prefers-reduced-motion: reduce`：所有 transition 降到 0.01ms，shimmer 停止，横向翻页跳过。
 
 ## 3. 布局系统
 
@@ -308,15 +311,14 @@
 
 这是全站**唯一**的 blur 面。导航、tabBar、面板都不使用玻璃。
 
-### 4.3 ZoomFlight（签名）
+### 4.3 详情横向翻页（签名）
 
-- 只在首页卡片 → 详情、详情返回时出现。
-- 飞行层是 `position: fixed` 的色块 + 标题，尺寸等于源卡片。
-- 起点 `translate(x,y) scale(w/W, h/H)`，`transform-origin: 0 0`；宽高分开算。
-- 进场 280ms，退场 240ms，`--m2-zoom-ease`；**不回弹**。
-- 飞行层 `z-index: 60`，高于详情内容、低于 toast。
-- 转场中 `busy` 锁点击；`transitionend` + 超时双保险。
-- 减少动效 / 测量失败：直接跳转 / 返回。
+- 详情是一个 `position: fixed; inset: 0` 的整页面板，顶栏、滚动正文、底部操作栏一起平移。
+- 初帧 `translateX(100%)`；下一帧 `translateX(0)`，进 280ms，`--m2-zoom-ease`；**不回弹**。
+- 返回 `translateX(0) → 100%`，240ms，结束后 `navigateBack()`。
+- 正文字段在面板内部滚动，顶栏与操作栏保持固定。
+- `prefers-reduced-motion: reduce`：直接显示 / 返回。
+- 不量卡片矩形、不写 `m2_zoom_src`、不使用飞行层。
 
 ### 4.4 CoverageRadar（本轮新增）
 
@@ -366,7 +368,7 @@
 | 路由 | `uni.navigateTo` / `redirectTo` / `switchTab` / `reLaunch` / `navigateBack` |
 | 测量 | `uni.createSelectorQuery()` |
 | 雷达图 | 内置 `<canvas>` + `uni.createCanvasContext` |
-| 自定义 | `ContentCard`、`MasonryFeed`、`NotInterestedMask`、`ZoomFlight`、`CoverageRadar`、`StateView`、`SkeletonCard` |
+| 自定义 | `ContentCard`、`MasonryFeed`、`NotInterestedMask`、`CoverageRadar`、`StateView`、`SkeletonCard` |
 
 ### 4.6 其他组件
 
@@ -423,7 +425,7 @@
 
 **交互**
 
-- 点卡片：缩放转场进详情（§4.3）。
+- 点卡片：整页左滑进详情（§4.3）。
 - 长按 500ms：卡片遮罩（§4.2）；移动 >10px 取消。
 - 点搜索框：`uni.navigateTo('/pages/search/search')`，首页不弹键盘。
 - 下拉：刷新推荐。
@@ -480,7 +482,7 @@
 - 点历史 chip：填入输入框并立即搜索。
 - 搜索历史去重、新的在前、最多 8 条。
 - 搜索页不显示「为你推荐」。
-- 结果卡片点击普通 `navigateTo` 进详情，不做整页缩放（缩放转场只用于首页卡片）。
+- 结果卡片点击进详情，和首页一样整页左滑进入、右滑返回。
 
 ### 5.3 详情
 
@@ -514,7 +516,7 @@
 ```
 
 - 头部固定，滚动时纸底不透明，不做模糊。
-- hero 是缩放转场的落点；转场期间正文 `opacity: 0`，落位后淡入 120ms。
+- 详情整页左滑进入；hero、正文、顶栏一起平移，落位后正文可滚动。
 - 正文段落间距 24rpx；标签行下列「相关推荐」，2~3 条紧凑行。
 - 相关推荐为空：不显示区块，不留空白。
 - 底部操作栏：白底、上发丝线、`padding-bottom: env(safe-area-inset-bottom)`。
@@ -530,8 +532,8 @@
 | 标题 | 28rpx / 40，单行省略 |
 | 标签 | 20rpx，`--m2-muted` |
 | 分隔 | 1px 发丝线，首行不加 |
-| 点击 | `navigateTo('/pages/detail/detail?id=<id>&zoom=0')` |
-| 返回 | 逐层出栈；只有首页进入的那层执行反向缩放 |
+| 点击 | `navigateTo('/pages/detail/detail?id=<id>')`，整页左滑进入 |
+| 返回 | 右滑 240ms 后逐层出栈 |
 
 ### 5.4 收藏
 
@@ -551,6 +553,7 @@
 ```
 
 - 复用 `ContentCard` 与双列错位；按 `savedAt` 倒序。
+- 左上角返回：从「我的 → 收藏」进入时回我的，从 tab 直接进入时回首页。
 - 长按 → `uni.showActionSheet({ itemList: ['取消收藏'] })`。
 - 空态：
 
@@ -572,7 +575,7 @@
 │ 我的                              │
 │ ┌──────────────────────────────┐ │
 │ │ (阿)  阿岚                    │ │
-│ │       已登录 · 本地账号        │ │
+│ │       已登录 · 服务器账号      │ │
 │ └──────────────────────────────┘ │
 │   12                3            │
 │   收藏          已减少推荐         │
@@ -669,8 +672,8 @@ touchstart
 
 - 首页滚动位置在 `navigateTo` 详情 / 搜索页后保留；`navigateBack` 回来不重置。
 - 下拉刷新回到顶部。
-- 详情返回先播放反向缩放，再出栈；从相关推荐进入的详情（`zoom=0`）直接出栈。
-- 相关推荐链 A→B→C：返回 C→B→A→首页；只有从首页进入的那层有缩放退场。
+- 详情返回先右滑 240ms，再出栈；相关推荐链逐层右滑返回。
+- 相关推荐链 A→B→C：返回 C→B→A→首页；每层都右滑退场。
 - 相关推荐链不设层数上限；32 条内容最多 32 层，演示建议走 3~5 层。
 - 搜索页返回直接 `navigateBack`；栈底则 `reLaunch` 首页。
 - tab 切换使用原生行为。
@@ -732,7 +735,7 @@ touchstart
 | 相关推荐 | 相关推荐 |
 | 我的标题 | 我的 |
 | 未登录 | 点击登录 |
-| 已登录 | 已登录 · 本地账号 |
+| 已登录 | 已登录 · 服务器账号 |
 | 统计-收藏 | 收藏 |
 | 统计-减少 | 已减少推荐 |
 | 推荐覆盖 | 推荐覆盖 |
@@ -809,7 +812,6 @@ page, .m2-page {
 | `ContentCard` | `item`、`masked` | `tap`、`longpress`、`confirm-not-interested`、`cancel-mask` |
 | `MasonryFeed` | `items`、`gap` | `reach-bottom` |
 | `NotInterestedMask` | `tag`、`loading` | `confirm`、`cancel` |
-| `ZoomFlight` | `from`、`to`、`duration` | `done` |
 | `CoverageRadar` | `values`、`labels`、`max` | — |
 | `StateView` | `type`、`title`、`desc`、`actionText` | `action` |
 | `SkeletonCard` | `ratio` | — |
@@ -822,8 +824,8 @@ page, .m2-page {
 - [ ] 8 个色块白字均可读；同屏没有 3 张连续同色。
 - [ ] 长按 500ms 出遮罩；移动 10px 取消；不误跳详情。
 - [ ] 遮罩 blur 生效；不支持时纯色雨幕仍可操作。
-- [ ] 点卡片缩放进入；返回缩回原卡片；无黑边 / 留缝。
-- [ ] 减少动效时无缩放、无 shimmer。
+- [ ] 点卡片左滑进入；返回右滑；无黑边 / 留缝。
+- [ ] 减少动效时无翻页、无 shimmer。
 - [ ] 下拉刷新、触底加载、到底文案正确。
 - [ ] 搜索页历史 / 结果 / 空态、首屏错误态、详情 404 均可操作。
 - [ ] 收藏 / 登录 / 反馈刷新后仍在；搜索历史在搜索页刷新后仍在。
@@ -840,7 +842,7 @@ page, .m2-page {
 |---|---|
 | 首页 / 双列错位 | 任务 3 / 5 过程 |
 | 长按遮罩 | 任务 5 核心功能 |
-| 缩放转场 | 任务 2 / 5 亮点 |
+| 横向翻页 | 任务 2 / 5 亮点 |
 | 详情相关推荐链 | 任务 2 / 5 |
 | 搜索页 / 收藏 / 我的 | 任务 4 / 5 |
 | 推荐覆盖雷达图 | 任务 5 推荐算法可视化 |
@@ -851,7 +853,7 @@ page, .m2-page {
 
 ### 10.1 从 Mobile-Design 借了什么
 
-1. **整页缩放转场**：`zoom-transition` 的源矩形、非等比 scale、280/240ms、`fast_out_slow_in`、转场锁点击、超时兜底。
+1. **整页横向翻页**：整页面板 `translateX` 进 280ms / 出 240ms、`fast_out_slow_in`、不回弹。
 2. **长按判定**：`paint-select-list` 的 `HOLD_MS = 500`、`SLOP = 10px`、`suppressClick`。
 3. **暖纸 / 墨色**：`shared/tokens.css` 的 `--ios-bg #FBF7EF`、`--ios-ink #211C14`、发丝线。
 4. **动效双轨**：spatial 弹簧用于位移 / 缩放；effects 阻尼用于颜色 / 透明度。
@@ -869,5 +871,5 @@ page, .m2-page {
 ### 10.3 为什么大体用内置组件
 
 - UniApp 内置组件在 H5 的兼容性与可维护性更好，课程验收也更易讲解。
-- 自绘的面只保留五个：色块卡片、双列错位、长按遮罩、缩放转场、推荐覆盖雷达图。
+- 自绘的面只保留五个：色块卡片、双列错位、长按遮罩、详情翻页、推荐覆盖雷达图。
 - 其余交互（确认、Toast、ActionSheet、存储、请求、路由）全部走 `uni.*`。

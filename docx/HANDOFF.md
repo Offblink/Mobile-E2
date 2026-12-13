@@ -1,18 +1,18 @@
 # Mobile-E2 · 开发交接（HANDOFF）
 
 > 日期：2026-12-13
-> 交接状态：**前端 + Spring Boot 后端已实现，本地 8 批提交完成；一键脚本已接入**
+> 交接状态：**前端 + Spring Boot 后端 + 服务器登录已实现；详情横向翻页；一键脚本已接入**
 > 接手后先读：本文件 → `SPEC.md` → `DESIGN.md`
 > 目标机器：已装 JDK 17 + MySQL 8；HBuilderX 可选
 
 ## 0. 一分钟结论
 
 - 项目：《移动应用开发（AI 赋能版）》实验二，UniApp **只做 H5**。
-- 已锁定：单人、**Spring Boot 3 + MySQL 8 内容服务**、绿色主题、搜索独立页、详情相关推荐用 `navigateTo` 入栈、我的页雷达图。
+- 已锁定：单人、**Spring Boot 3 + MySQL 8 内容服务**、服务器昵称登录、绿色主题、搜索独立页、详情横向翻页（左进右退）、我的页雷达图。
 - 当前：`frontend/` 与 `server/` 均已实现；H5 构建产物已内嵌 `server/src/main/resources/static/`；本地 git 8 批提交。
 - 双击项目根目录 `启动服务器.cmd`：检查 MySQL → Maven 打包 → 启动 Boot → 健康检查 → 自动打开 `http://127.0.0.1:8090/`。
 - 后端端口 8090；API `/api/contents`、`/api/contents/search`、`/api/health`。
-- 推荐排序、收藏、搜索历史、昵称、反馈仍在浏览器本地。
+- 推荐排序、收藏、搜索历史、反馈仍在浏览器本地；昵称账号写入 MySQL `app_user`。
 
 ## 1. 当前状态
 
@@ -98,8 +98,8 @@ Mobile-E2/
 ├─ frontend/                  uni-app H5 源码
 │  ├─ pages/                  index / search / detail / favorites / mine / lab
 │  ├─ components/             ContentCard / MasonryFeed / NotInterestedMask / SearchBar
-│  │                          StateView / SkeletonCard / ZoomFlight / CoverageRadar
-│  ├─ services/content.js     列表 / 搜索 / 分页
+│  │                          StateView / SkeletonCard / CoverageRadar
+│  ├─ services/               content.js（列表/搜索/分页）· account.js（登录）
 │  ├─ utils/                  request / config / storage / recommend / colors / format / motion
 │  └─ static/                 无 mock；静态资源为空
 └─ server/
@@ -109,6 +109,7 @@ Mobile-E2/
    ├─ docs/schema.sql         MySQL 建库 / 建表参考
    ├─ src/main/java/com/offblink/mobilee2/
    │  ├─ content/             实体 / DTO / Repository / Service / Controller / Seeder
+   │  ├─ account/             AppUser / 登录 Controller / Service / Repository
    │  ├─ config/WebConfig     CORS
    │  └─ system/HealthController
    └─ src/main/resources/
@@ -140,7 +141,7 @@ Mobile-E2/
 | M1 | `seed/contents.json` 32 条、MySQL 播种、`content.js`、`recommend.js` | `GET /api/contents` 返回 32 条 |
 | M2 | 首页骨架、双列错位、ContentCard | 首屏 10 条、三比例错开 |
 | M3 | 长按遮罩、反馈存储、排序变化 | 长按出遮罩；确认后卡片消失、刷新排序变化 |
-| M4 | 详情、缩放转场、相关推荐链 | 详情可进；相关推荐 A→B→C 逐层返回 |
+| M4 | 详情、横向翻页、相关推荐链 | 详情左滑进 / 右滑出；相关推荐 A→B→C 逐层返回 |
 | M5 | 搜索独立页、搜索历史 | 历史只在搜索页；结果/空态可用 |
 | M6 | 收藏、我的、登录、雷达图 | 刷新不丢；雷达随反馈变化 |
 | M7 | 错误态、响应式、路由演示、可访问性 | 验收清单全绿 |
@@ -152,15 +153,15 @@ Mobile-E2/
 |---|---|---|---|
 | 首页 | `pages/index/index` | 是 | 推荐流；搜索框只是入口 |
 | 搜索 | `pages/search/search` | 否 | 自动聚焦；历史；结果；`q` 可选 |
-| 详情 | `pages/detail/detail` | 否 | `id`、`zoom`；收藏；不感兴趣；相关推荐 |
+| 详情 | `pages/detail/detail` | 否 | `id`；收藏；不感兴趣；相关推荐 |
 | 收藏 | `pages/favorites/favorites` | 是 | 本地快照；长按取消 |
 | 我的 | `pages/mine/mine` | 是 | 登录、两列统计、雷达、设置 |
 | 路由演示 | `pages/lab/routes` | 否 | 四种路由 API 验收，非产品 |
 
 路由行为：
 
-- 首页卡片 → 详情：`navigateTo` + `zoom=1`。
-- 详情相关推荐 → 详情：`navigateTo` + `zoom=0`；返回逐层回退。
+- 首页卡片 → 详情：`navigateTo`，详情整页左滑进入。
+- 详情相关推荐 → 详情：`navigateTo`，同样左滑进入；返回右滑逐层回退。
 - 首页搜索框 → 搜索页：`navigateTo`。
 - 搜索 / 详情返回：`navigateBack`；栈底 `reLaunch` 首页。
 - 退出登录：`reLaunch` 首页。
@@ -197,12 +198,12 @@ Mobile-E2/
 |---|---|---|
 | `m2_favorites_v1` | array | 收藏卡片快照 |
 | `m2_search_history_v1` | array | 搜索历史，最多 8 条 |
-| `m2_profile_v1` | object | 本地昵称登录态 |
+| `m2_profile_v1` | object | 服务器返回的 `userId / nickname / token` |
 | `m2_feedback_v1` | array | 不感兴趣的内容 id，去重 |
 | `m2_rec_seed` | string | 推荐扰动种子，首次生成 |
-| `m2_zoom_src` | object | 缩放转场源矩形，读取后清除 |
+| `m2_fav_back` | string | 收藏页入口标记（`mine` / 空），返回后清除 |
 
-不需要 `device_id`，没有服务端。
+账号在服务器 `app_user`；收藏、搜索历史、反馈、推荐种子仍在本机。
 
 ## 9. 推荐算法
 
@@ -249,13 +250,14 @@ ranked = 按上面同一套分数排序
 - 遮罩只覆盖当前卡片：`backdrop-filter: blur(12px) saturate(.9)` + `rgba(24,21,18,.48)`。
 - 不支持 `backdrop-filter` 时回退纯色雨幕。
 
-### 10.2 缩放转场
+### 10.2 详情横向翻页
 
-- 只用于**首页卡片 → 详情**。
-- 进 280ms / 出 240ms，`cubic-bezier(.4,0,.2,1)`，不回弹。
-- 源矩形 `translate(x,y) scale(w/W, h/H)`，`transform-origin: 0 0`，宽高分开算。
-- `m2_zoom_src` 读到详情页实例 `zoomSrc` 后清除 storage；返回时用实例变量，不再读 storage。
-- 相关推荐进入 `zoom=0`，直接 `navigateBack`，不播缩放。
+- 详情是一个 `position: fixed; inset: 0` 的整页面板，顶栏 / 滚动正文 / 操作栏一起平移。
+- 进入：初帧 `translateX(100%)`，下一帧 `translateX(0)`，280ms，不回弹。
+- 返回：`translateX(0) → 100%`，240ms 后 `navigateBack()`。
+- 正文在面板内部滚动；不量卡片矩形、不写 `m2_zoom_src`。
+- 相关推荐、搜索结果、收藏页进入详情都使用同一套翻页。
+- `prefers-reduced-motion` 时直接显示 / 返回。
 
 ### 10.3 搜索页
 
@@ -279,7 +281,7 @@ ranked = 按上面同一套分数排序
 - 卡片：341rpx 列宽，20rpx 列间距；封面三种高度 455 / 341 / 426rpx；页脚 72rpx。
 - 卡片零阴影；只有底部面板有阴影。
 - 全站只有长按遮罩使用 blur；导航、tabBar、卡片都实心。
-- 参考 `Offblink/Mobile-Design`：缩放转场、500ms 长按、暖纸 / 墨色、动效双轨；不要引入它的静态库。
+- 参考 `Offblink/Mobile-Design`：横向翻页、500ms 长按、暖纸 / 墨色、动效双轨；不要引入它的静态库。
 
 ## 12. 验收与报告
 
@@ -288,10 +290,10 @@ ranked = 按上面同一套分数排序
 - 首屏 10 条，滚动到 32 条不重复。
 - 下拉刷新、触底加载、到底文案。
 - 长按遮罩、取消、确认后卡片消失、排序变化。
-- 详情参数、收藏、返回缩放。
+- 详情参数、收藏、进入左滑、返回右滑。
 - 相关推荐 2~3 条，A→B→C 逐层返回。
 - 搜索页历史 / 结果 / 空态；我的页无历史。
-- 收藏 / 登录 / 反馈刷新不丢。
+- 收藏 / 服务器登录 / 反馈刷新不丢。
 - 雷达图 8 轴、4 圈；反馈后变化。
 - 路由演示四种 API。
 - 停止后端时错误态，重启后可「重新加载」。
