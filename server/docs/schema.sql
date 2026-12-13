@@ -26,3 +26,15 @@ CREATE TABLE IF NOT EXISTS content (
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS app_user (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  nickname VARCHAR(32) NOT NULL,
+  token VARCHAR(64) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  last_login_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_app_user_nickname (nickname)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_general_ci;

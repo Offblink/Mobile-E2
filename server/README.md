@@ -45,6 +45,8 @@ FLUSH PRIVILEGES;
 
 表由 `ddl-auto=update` 自动创建；首次启动时 `ContentSeeder` 读取 `src/main/resources/seed/contents.json` 写入 32 条数据，表里已有数据则跳过。
 
+昵称登录由 `AuthService` 写入 `app_user`：同一昵称复用同一条记录，每次登录刷新 token；本项目没有密码体系。
+
 ## 接口
 
 | 方法 | 路径 | 说明 |
@@ -52,6 +54,7 @@ FLUSH PRIVILEGES;
 | GET | `/api/health` | 启动健康检查 |
 | GET | `/api/contents` | 32 条内容，按 id 升序 |
 | GET | `/api/contents/search?q=收纳` | 标题 / 正文 / 标签包含匹配 |
+| POST | `/api/login` | `{ "nickname": "阿岚" }`，写入/复用 `app_user`，返回 `userId / nickname / token` |
 
 字段与前端原 mock JSON 完全一致：`id / title / colorKey / ratio / tags[] / authorName / likeCount / baseScore / publishedDaysAgo / body`。
 
@@ -69,6 +72,6 @@ FLUSH PRIVILEGES;
 ## 配置
 
 - 端口：`8090`（避开 HBuilderX H5 默认的 8080）
-- 数据库：`mobile_e2`，用户 `mobile_e2`
+- 数据库：`mobile_e2`（表 `content`、`app_user`），用户 `mobile_e2`
 - CORS：`/api/**` 允许任意来源，便于 HBuilderX 开发服务器直接访问
 - 真实口令只在 `application-local.yml`（gitignore）
