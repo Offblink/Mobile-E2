@@ -1,5 +1,5 @@
 <template>
-  <view class="m2-shell page-detail">
+  <view class="slide-page" :class="slidePhaseClass">
     <view class="topbar">
       <view class="topbar-inner">
         <view class="back" role="button" aria-label="返回" @click="goBack">
@@ -12,107 +12,92 @@
       </view>
     </view>
 
-    <view v-if="loadingPage" class="loading">加载中…</view>
+    <view class="detail-scroll">
+      <view class="detail-shell">
+        <view v-if="loadingPage" class="loading">加载中…</view>
 
-    <StateView
-      v-else-if="loadError"
-      type="error"
-      title="内容走丢了"
-      :desc="loadError"
-      action-text="重新加载"
-      @action="bootstrap(true)"
-    />
+        <StateView
+          v-else-if="loadError"
+          type="error"
+          title="内容走丢了"
+          :desc="loadError"
+          action-text="重新加载"
+          @action="bootstrap(true)"
+        />
 
-    <StateView
-      v-else-if="notFound"
-      type="notfound"
-      title="内容不存在"
-      desc="这条内容可能已被移除。"
-      action-text="回首页"
-      @action="goHome"
-    />
+        <StateView
+          v-else-if="notFound"
+          type="notfound"
+          title="内容不存在"
+          desc="这条内容可能已被移除。"
+          action-text="回首页"
+          @action="goHome"
+        />
 
-    <template v-else-if="content">
-      <view class="hero-wrap">
-        <view
-          id="detail-hero"
-          class="hero"
-          :class="{ 'is-hidden': !heroReady }"
-          :style="{ background: heroBackground }"
+        <template v-else-if="content">
+          <view class="hero-wrap">
+            <view id="detail-hero" class="hero" :style="{ background: heroBackground }">
+              <view class="hero-pill">{{ content.tags[0] }}</view>
+              <view class="hero-main">
+                <text class="hero-title">{{ content.title }}</text>
+                <view class="hero-meta">
+                  <view class="dot" :style="{ background: heroDot }" />
+                  <text class="hero-meta-text">{{ content.authorName }} · {{ daysLabel }}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <view class="body">
+            <text v-for="(para, index) in paragraphs" :key="index" class="para">{{ para }}</text>
+
+            <view class="tags">
+              <text v-for="tag in content.tags" :key="tag" class="tag">#{{ tag }}</text>
+            </view>
+
+            <view v-if="relatedItems.length" class="related">
+              <text class="related-title">相关推荐</text>
+              <view
+                v-for="(item, index) in relatedItems"
+                :key="item.id"
+                class="related-row"
+                :class="{ 'no-border': index === 0 }"
+                @click="openRelated(item)"
+              >
+                <view class="related-color" :style="{ background: colorOf(item.colorKey).from }" />
+                <view class="related-info">
+                  <text class="related-name">{{ item.title }}</text>
+                  <text class="related-tag">{{ item.tags[0] }} · {{ item.authorName }}</text>
+                </view>
+                <text class="related-arrow">›</text>
+              </view>
+            </view>
+          </view>
+        </template>
+      </view>
+    </view>
+
+    <view v-if="content" class="actionbar">
+      <view class="actionbar-inner">
+        <button
+          class="m2-btn collect"
+          :class="isFav ? 'm2-btn-primary' : 'm2-btn-ghost'"
+          @click="toggleFavorite"
         >
-          <view class="hero-pill">{{ content.tags[0] }}</view>
-          <view class="hero-main">
-            <text class="hero-title">{{ content.title }}</text>
-            <view class="hero-meta">
-              <view class="dot" :style="{ background: heroDot }" />
-              <text class="hero-meta-text">{{ content.authorName }} · {{ daysLabel }}</text>
-            </view>
-          </view>
-        </view>
+          {{ isFav ? '已收藏' : '收藏' }}
+        </button>
+        <button class="m2-btn m2-btn-ghost not-interested" @click="notInterested">
+          不感兴趣
+        </button>
       </view>
-
-      <view class="body" :class="{ 'is-hidden': !heroReady }">
-        <text v-for="(para, index) in paragraphs" :key="index" class="para">{{ para }}</text>
-
-        <view class="tags">
-          <text v-for="tag in content.tags" :key="tag" class="tag">#{{ tag }}</text>
-        </view>
-
-        <view v-if="relatedItems.length" class="related">
-          <text class="related-title">相关推荐</text>
-          <view
-            v-for="(item, index) in relatedItems"
-            :key="item.id"
-            class="related-row"
-            :class="{ 'no-border': index === 0 }"
-            @click="openRelated(item)"
-          >
-            <view class="related-color" :style="{ background: colorOf(item.colorKey).from }" />
-            <view class="related-info">
-              <text class="related-name">{{ item.title }}</text>
-              <text class="related-tag">{{ item.tags[0] }} · {{ item.authorName }}</text>
-            </view>
-            <text class="related-arrow">›</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="actionbar">
-        <view class="actionbar-inner">
-          <button
-            class="m2-btn collect"
-            :class="isFav ? 'm2-btn-primary' : 'm2-btn-ghost'"
-            @click="toggleFavorite"
-          >
-            {{ isFav ? '已收藏' : '收藏' }}
-          </button>
-          <button class="m2-btn m2-btn-ghost not-interested" @click="notInterested">
-            不感兴趣
-          </button>
-        </view>
-      </view>
-
-      <view class="action-spacer" />
-    </template>
-
-    <ZoomFlight
-      :visible="flightVisible"
-      :from="flightFrom"
-      :to="flightTo"
-      :duration="flightDuration"
-      :color-key="content ? content.colorKey : 'INK'"
-      :category="content && content.tags ? content.tags[0] : ''"
-      :title="content ? content.title : ''"
-      @done="onFlightDone"
-    />
+    </view>
   </view>
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onHide, onLoad, onReady, onShow, onUnload } from '@dcloudio/uni-app'
 import StateView from '@/components/StateView/StateView.vue'
-import ZoomFlight from '@/components/ZoomFlight/ZoomFlight.vue'
 import { findById, getContents, loadContents } from '@/services/content'
 import { related } from '@/utils/recommend'
 import { colorOf, coverBackground } from '@/utils/colors'
@@ -123,28 +108,26 @@ import {
   ensureSeed,
   getFeedback,
   isFavorite,
-  takeZoomSource,
   toggleFavorite as toggleFavoriteStorage
 } from '@/utils/storage'
 
-
 const currentId = ref(0)
-const zoomIn = ref(false)
 const loadingPage = ref(true)
 const loadError = ref('')
 const notFound = ref(false)
 const content = ref(null)
 const relatedItems = ref([])
 const isFav = ref(false)
-const heroReady = ref(false)
 
-const zoomSrc = ref(null)
-const flightVisible = ref(false)
-const flightFrom = ref(null)
-const flightTo = ref(null)
-const flightDuration = ref(280)
-const flightMode = ref('in')
-const busy = ref(false)
+// enter → active（左滑进入）；exit（右滑返回）
+const phase = ref('enter')
+const leaving = ref(false)
+
+const slidePhaseClass = computed(() => ({
+  'phase-enter': phase.value === 'enter',
+  'phase-active': phase.value === 'active',
+  'phase-exit': phase.value === 'exit'
+}))
 
 const paragraphs = computed(() => splitBody(content.value ? content.value.body : ''))
 const daysLabel = computed(() =>
@@ -179,8 +162,6 @@ async function bootstrap(force = false) {
       3
     )
     loadingPage.value = false
-    await nextTick()
-    startEnter()
   } catch (err) {
     console.error('[detail] load failed', err)
     loadError.value = '检查后端服务是否已启动，或稍后再试'
@@ -188,52 +169,17 @@ async function bootstrap(force = false) {
   }
 }
 
-/* ---------------- 缩放转场 ---------------- */
+/* ---------------- 横向翻页 ---------------- */
 
-function measure(selector) {
-  return new Promise((resolve) => {
-    uni
-      .createSelectorQuery()
-      .select(selector)
-      .boundingClientRect((rect) => {
-        if (!rect || !rect.width || !rect.height) {
-          resolve(null)
-          return
-        }
-        resolve({ x: rect.left, y: rect.top, w: rect.width, h: rect.height })
-      })
-      .exec()
-  })
-}
-
-async function startEnter() {
-  if (!zoomIn.value || !zoomSrc.value || prefersReducedMotion()) {
-    heroReady.value = true
+function playEnter() {
+  if (prefersReducedMotion()) {
+    phase.value = 'idle'
     return
   }
-  busy.value = true
-  const hero = await measure('#detail-hero')
-  if (!hero) {
-    heroReady.value = true
-    busy.value = false
-    return
-  }
-  flightMode.value = 'in'
-  flightDuration.value = 280
-  flightFrom.value = zoomSrc.value
-  flightTo.value = hero
-  flightVisible.value = true
-}
-
-function onFlightDone() {
-  if (flightMode.value === 'out') {
-    flightVisible.value = false
-    leavePage()
-    return
-  }
-  flightVisible.value = false
-  heroReady.value = true
-  busy.value = false
+  // 先让 translateX(100%) 落一帧，再滑入，避免首帧就出现在最终位置
+  setTimeout(() => {
+    phase.value = 'active'
+  }, 24)
 }
 
 function leavePage() {
@@ -245,32 +191,15 @@ function leavePage() {
   uni.navigateBack()
 }
 
-async function goBack() {
-  if (busy.value) return
-  if (!zoomIn.value || !zoomSrc.value || prefersReducedMotion()) {
+function goBack() {
+  if (leaving.value) return
+  if (prefersReducedMotion()) {
     leavePage()
     return
   }
-
-  // 详情页滚过时 hero 已离开视口，直接出栈，避免飞行层从屏外飞入
-  const hero = await measure('#detail-hero')
-  if (!hero) {
-    leavePage()
-    return
-  }
-  const viewportHeight =
-    typeof window !== 'undefined' ? window.innerHeight : hero.y + hero.h
-  if (hero.y > viewportHeight || hero.y + hero.h < 0) {
-    leavePage()
-    return
-  }
-
-  busy.value = true
-  flightMode.value = 'out'
-  flightDuration.value = 240
-  flightFrom.value = hero
-  flightTo.value = zoomSrc.value
-  flightVisible.value = true
+  leaving.value = true
+  phase.value = 'exit'
+  setTimeout(leavePage, 270)
 }
 
 /* ---------------- 收藏 ---------------- */
@@ -316,7 +245,7 @@ function notInterested() {
       }
       uni.showToast({ title: `已减少「${tag}」类推荐`, icon: 'none' })
       setTimeout(() => {
-        leavePage()
+        goBack()
       }, 120)
     }
   })
@@ -325,7 +254,7 @@ function notInterested() {
 /* ---------------- 路由 ---------------- */
 
 function openRelated(item) {
-  uni.navigateTo({ url: `/pages/detail/detail?id=${item.id}&zoom=0` })
+  uni.navigateTo({ url: `/pages/detail/detail?id=${item.id}` })
 }
 
 function goHome() {
@@ -337,21 +266,17 @@ function goHome() {
 onLoad((options) => {
   console.log('[lifecycle] detail onLoad', options)
   currentId.value = Number(options && options.id)
-  zoomIn.value = Boolean(options && options.zoom === '1')
-  if (zoomIn.value) {
-    const source = takeZoomSource()
-    if (source && Number(source.id) === currentId.value) zoomSrc.value = source
-  }
   bootstrap(false)
+})
+
+onReady(() => {
+  console.log('[lifecycle] detail onReady')
+  playEnter()
 })
 
 onShow(() => {
   console.log('[lifecycle] detail onShow')
   if (content.value) isFav.value = isFavorite(content.value.id)
-})
-
-onReady(() => {
-  console.log('[lifecycle] detail onReady')
 })
 
 onHide(() => {
@@ -364,17 +289,35 @@ onUnload(() => {
 </script>
 
 <style scoped>
-.page-detail {
-  padding-top: calc(88rpx + env(safe-area-inset-top));
-  padding-bottom: 0;
+/* 整页横向翻页：初始在右侧，滑入；返回时滑出到右侧 */
+.slide-page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--m2-bg);
+  overflow: hidden;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.slide-page.phase-enter {
+  transform: translate3d(100%, 0, 0);
+}
+
+.slide-page.phase-active {
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--m2-zoom-in) var(--m2-zoom-ease);
+}
+
+.slide-page.phase-exit {
+  transform: translate3d(100%, 0, 0);
+  transition: transform var(--m2-zoom-out) var(--m2-zoom-ease);
 }
 
 .topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
+  flex-shrink: 0;
   background: var(--m2-bg);
   border-bottom: 1px solid var(--m2-line);
   padding-top: env(safe-area-inset-top);
@@ -423,6 +366,20 @@ onUnload(() => {
   color: var(--m2-accent);
 }
 
+.detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.detail-shell {
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding-bottom: 24rpx;
+}
+
 .loading {
   padding: 120rpx 0;
   text-align: center;
@@ -445,11 +402,6 @@ onUnload(() => {
   flex-direction: column;
   justify-content: space-between;
   color: #fff;
-  transition: opacity 120ms var(--m2-damped);
-}
-
-.hero.is-hidden {
-  opacity: 0;
 }
 
 .hero-pill {
@@ -494,11 +446,6 @@ onUnload(() => {
 
 .body {
   padding: 8rpx 24rpx 0;
-  transition: opacity 120ms var(--m2-damped);
-}
-
-.body.is-hidden {
-  opacity: 0;
 }
 
 .para {
@@ -590,11 +537,7 @@ onUnload(() => {
 }
 
 .actionbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
+  flex-shrink: 0;
   background: var(--m2-surface);
   border-top: 1px solid var(--m2-line);
   padding-bottom: env(safe-area-inset-bottom);
@@ -616,9 +559,5 @@ onUnload(() => {
 .not-interested {
   min-width: 200rpx;
   color: var(--m2-ink-2);
-}
-
-.action-spacer {
-  height: calc(140rpx + env(safe-area-inset-bottom));
 }
 </style>
