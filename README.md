@@ -63,8 +63,14 @@ mysql -uroot -p < server/docs/schema.sql
 ### 2. 配置本机口令
 
 ```bash
+# macOS / Linux / Git Bash
 cp server/src/main/resources/application-local.yml.example \
    server/src/main/resources/application-local.yml
+```
+
+```bat
+:: Windows cmd
+copy server\src\main\resources\application-local.yml.example server\src\main\resources\application-local.yml
 ```
 
 编辑 `application-local.yml`，把 `password` 改成上一步的口令。该文件已被 `.gitignore` 忽略，不会进仓库。
@@ -80,7 +86,7 @@ cp server/src/main/resources/application-local.yml.example \
 5. 轮询 `/api/health`；
 6. 自动打开 <http://127.0.0.1:8090/>。
 
-也可以手动启动：
+也可以手动启动（Windows 用 `mvnw.cmd`，macOS / Linux 用 `./mvnw`）：
 
 ```bash
 cd server
