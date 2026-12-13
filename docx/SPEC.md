@@ -2,7 +2,7 @@
 
 > 版本 v1.4 · 2026-12-13
 > 关联：`DESIGN.md`（UI/UX 设计）、`../../实验二-要求整理.md`（课程要求）
-> v1.4 变更：详情改为整页横向翻页（左进右退），移除缩放转场；收藏页增加返回；昵称登录改为走 Spring Boot / MySQL。
+> v1.4 变更：详情改为整页横向翻页（左进右退），移除缩放转场；昵称登录改为走 Spring Boot / MySQL，UI 只显示「已登录」。
 > v1.3 变更（用户口径）：新增 Spring Boot 3 + MySQL 8 内容服务，H5 由 Boot 托管；双击 `启动服务器.cmd` 自动启动并打开前端。
 > v1.2 变更：恢复详情页「相关推荐」，点击用 `navigateTo` 入栈、返回逐层回退；搜索独立成页，历史只在该页。
 > v1.1 变更：主题色改绿；删除后端 API 与 MySQL，改本地 mock 数据；我的页新增推荐覆盖雷达图；新增课程路由演示页。
@@ -295,7 +295,7 @@ distribute(items):
 
 - `onShow` 读取 `m2_favorites_v1`，按 `savedAt` 倒序。
 - 复用卡片组件与双列错位；离线可用。
-- 顶部显示「收藏 N」，左上角有返回：从「我的 → 收藏」进入时回我的，从 tab 直接进入时回首页。
+- 顶部显示「收藏 N」。收藏、发现、我的三个 tab 页各自独立，不设返回按钮；返回只出现在详情、搜索、路由演示等非 tab 页。
 
 #### FR-16 取消收藏
 
@@ -313,9 +313,9 @@ distribute(items):
 
 - 登录调用 `POST /api/login`，请求 `{ nickname }`；Spring Boot 在 MySQL `app_user` 中创建/复用昵称，返回 `{ userId, nickname, token }`。
 - 前端把返回结果存入 `m2_profile_v1`：`{ userId, nickname, token, loggedAt }`；刷新后仍在。
-- 未登录：头像位「+」，文案「点击登录」，副文案「输入昵称后保存到服务器」。
+- 未登录：头像位「+」，文案「点击登录」，副文案「登录后开始使用」。
 - 点击弹出底部面板：昵称输入（1~12 字）+「进入」；后端不可用时 Toast「登录失败，请检查后端」，面板不关闭。
-- 登录成功 Toast「欢迎，<昵称>」，资料卡显示「已登录 · 服务器账号」。
+- 登录成功 Toast「欢迎，<昵称>」，资料卡只显示「已登录」；未登录副文案「登录后开始使用」，不展示技术实现。
 - 没有密码；退出登录只清本地 token，服务器记录保留。
 
 #### FR-19 统计
@@ -589,7 +589,6 @@ related(currentId, contents, feedbackIds, seed, limit = 3):
 | `m2_profile_v1` | object | 服务器返回的 `userId / nickname / token` |
 | `m2_feedback_v1` | array | 不感兴趣的内容 id，去重 |
 | `m2_rec_seed` | string | 推荐扰动种子，首次生成 |
-| `m2_fav_back` | string | 收藏页入口标记（`mine` / 空），返回后清除 |
 
 ### 5.5 加载流程
 
@@ -625,7 +624,7 @@ App 启动
 | `rank(contents, feedbackIds, seed)` | 按 §4 打分排序 |
 | `paginate(list, page, size)` | 切片 + `hasMore` |
 | `searchContents(q)` | 调用 `/api/contents/search` 做标题 / 正文 / 标签匹配 |
-| `services/account.js` | `loginToServer(nickname)` 调 `POST /api/login`，返回服务器账号 |
+| `services/account.js` | `loginToServer(nickname)` 调 `POST /api/login`，返回账号信息 |
 | `related(currentId, contents, feedbackIds, seed, limit)` | 详情页相关推荐（共享标签优先） |
 | `coverage(contents, feedbackIds)` | 雷达图数据 |
 | `penalizedTags(contents, feedbackIds)` | 推荐说明 Top 3 |
@@ -909,7 +908,7 @@ window.addEventListener('resize', onResize);
 - [ ] 点「不再推荐」卡片移除、Toast 正确、刷新后同类排序下降。
 - [ ] 详情页参数正确、收藏切换、进入左滑、返回右滑。
 - [ ] 详情页展示 2~3 条相关推荐；点击左滑进入新详情；返回右滑逐层回到上一条；为空时不显示区块。
-- [ ] 收藏页刷新后仍有数据；左上角可返回；长按可取消收藏；空态可回首页。
+- [ ] 收藏页刷新后仍有数据；长按可取消收藏；空态可回首页；三个 tab 页均无返回按钮。
 - [ ] 我的页可设置昵称，刷新后仍在；退出登录 `reLaunch` 回首页。
 - [ ] 搜索历史只在搜索页展示，可记录、可清空；我的页不出现搜索历史。
 - [ ] 我的页雷达图显示 8 类数据；反馈后图形变化；摘要正确。
@@ -1024,7 +1023,7 @@ window.addEventListener('resize', onResize);
 
 ## 附录 A · 快速参考
 
-**本地存储键**：`m2_favorites_v1`、`m2_search_history_v1`、`m2_profile_v1`、`m2_feedback_v1`、`m2_rec_seed`、`m2_fav_back`
+**本地存储键**：`m2_favorites_v1`、`m2_search_history_v1`、`m2_profile_v1`、`m2_feedback_v1`、`m2_rec_seed`
 
 **颜色枚举**：`INK / MOSS / CLAY / PLUM / TEAL / SAND / INDIGO / OLIVE`
 
