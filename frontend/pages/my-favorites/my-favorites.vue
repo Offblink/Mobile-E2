@@ -66,8 +66,11 @@ onUnload(() => {
 .topbar {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 50%;
+  right: auto;
+  width: 100%;
+  max-width: 480px;
+  transform: translateX(-50%);
   z-index: 20;
   background: var(--m2-bg);
   border-bottom: 1px solid var(--m2-line);
