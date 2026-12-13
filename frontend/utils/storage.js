@@ -8,7 +8,7 @@ export const KEYS = Object.freeze({
   profile: 'm2_profile_v1',
   feedback: 'm2_feedback_v1',
   seed: 'm2_rec_seed',
-  zoomSrc: 'm2_zoom_src'
+  favBack: 'm2_fav_back'
 })
 
 /** 读取存储；空字符串 / null / undefined 视为缺失 */
@@ -137,10 +137,16 @@ export function getProfile() {
   return profile
 }
 
-export function saveProfile(nickname) {
-  const name = String(nickname || '').trim()
+export function saveProfile(user) {
+  if (!user || !user.nickname) return false
+  const name = String(user.nickname).trim()
   if (!name) return false
-  return set(KEYS.profile, { nickname: name, loggedAt: Date.now() })
+  return set(KEYS.profile, {
+    userId: user.userId ?? null,
+    nickname: name,
+    token: user.token || '',
+    loggedAt: Date.now()
+  })
 }
 
 export function clearProfile() {
@@ -156,19 +162,6 @@ export function ensureSeed() {
   const seed = 'seed-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)
   set(KEYS.seed, seed)
   return seed
-}
-
-/* ---------------- 缩放转场源矩形 ---------------- */
-
-export function saveZoomSource(payload) {
-  return set(KEYS.zoomSrc, payload)
-}
-
-/** 读取后立即清除，防止再次进入时误用旧矩形 */
-export function takeZoomSource() {
-  const value = get(KEYS.zoomSrc, null)
-  remove(KEYS.zoomSrc)
-  return value
 }
 
 /* ---------------- 清空缓存 ---------------- */

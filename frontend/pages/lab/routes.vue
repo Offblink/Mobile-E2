@@ -62,7 +62,7 @@ function updateDepth() {
 
 function demoNavigateTo() {
   lastAction.value = 'navigateTo → 详情（可返回）'
-  uni.navigateTo({ url: '/pages/detail/detail?id=1&zoom=0' })
+  uni.navigateTo({ url: '/pages/detail/detail?id=1' })
 }
 
 function demoRedirectTo() {

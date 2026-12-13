@@ -74,8 +74,7 @@ import {
   ensureSeed,
   getFavorites,
   getFeedback,
-  remove,
-  saveZoomSource
+  remove
 } from '@/utils/storage'
 
 const PAGE_SIZE = 10
@@ -192,29 +191,10 @@ function onFavoriteChange() {
 }
 
 function openDetail(item) {
-  const query = uni.createSelectorQuery()
-  query
-    .select('#card-' + item.id)
-    .boundingClientRect((rect) => {
-      if (rect && rect.width) {
-        saveZoomSource({
-          id: Number(item.id),
-          x: rect.left,
-          y: rect.top,
-          w: rect.width,
-          h: rect.height,
-          colorKey: item.colorKey,
-          ratio: item.ratio,
-          category: (item.tags && item.tags[0]) || '',
-          title: item.title
-        })
-      }
-      uni.navigateTo({
-        url: `/pages/detail/detail?id=${item.id}&zoom=1`,
-        events: { 'favorite-change': onFavoriteChange }
-      })
-    })
-    .exec()
+  uni.navigateTo({
+    url: `/pages/detail/detail?id=${item.id}`,
+    events: { 'favorite-change': onFavoriteChange }
+  })
 }
 
 /* ---------------- 生命周期 ---------------- */

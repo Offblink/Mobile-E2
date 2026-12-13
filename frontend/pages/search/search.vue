@@ -170,7 +170,7 @@ async function onLoadMore() {
 }
 
 function openDetail(item) {
-  uni.navigateTo({ url: `/pages/detail/detail?id=${item.id}&zoom=0` })
+  uni.navigateTo({ url: `/pages/detail/detail?id=${item.id}` })
 }
 
 function goBack() {

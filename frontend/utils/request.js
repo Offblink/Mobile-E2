@@ -65,3 +65,45 @@ export function searchContents(keyword, timeout = TIMEOUT) {
 export function clearContentsCache() {
   contentsPromise = null
 }
+
+/** POST JSON；用于登录等非列表接口 */
+function postJson(path, data, timeout = TIMEOUT) {
+  return new Promise((resolve, reject) => {
+    uni.request({
+      url: API_BASE + path,
+      method: 'POST',
+      timeout,
+      header: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      data,
+      success: (res) => {
+        if (!(res.statusCode >= 200 && res.statusCode < 300)) {
+          reject(new Error(`接口错误 ${res.statusCode}`))
+          return
+        }
+        let body = res.data
+        try {
+          if (typeof body === 'string') body = JSON.parse(body)
+        } catch (err) {
+          reject(new Error('内容解析失败'))
+          return
+        }
+        if (!body || typeof body !== 'object') {
+          reject(new Error('内容格式错误'))
+          return
+        }
+        resolve(body)
+      },
+      fail: (err) => {
+        reject(new Error(`无法连接后端（${(err && err.errMsg) || '网络异常'}）`))
+      }
+    })
+  })
+}
+
+/** 服务器账号：昵称登录 */
+export function login(nickname) {
+  return postJson('/login', { nickname: String(nickname || '').trim() })
+}

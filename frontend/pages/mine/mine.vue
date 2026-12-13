@@ -11,7 +11,7 @@
       <view class="profile-info">
         <text class="profile-name">{{ profile ? profile.nickname : '点击登录' }}</text>
         <text class="profile-meta">
-          {{ profile ? '已登录 · 本地账号' : '本地账号，仅存于这台设备' }}
+          {{ profile ? '已登录 · 服务器账号' : '输入昵称后保存到服务器' }}
         </text>
       </view>
       <text v-if="!profile" class="profile-arrow">›</text>
@@ -98,7 +98,8 @@
         />
         <button
           class="m2-btn m2-btn-primary sheet-submit"
-          :disabled="!nickname.trim()"
+          :loading="saving"
+          :disabled="!nickname.trim() || saving"
           @click="submitLogin"
         >
           进入
@@ -114,6 +115,7 @@ import { onHide, onLoad, onReady, onShow, onUnload } from '@dcloudio/uni-app'
 import CoverageRadar from '@/components/CoverageRadar/CoverageRadar.vue'
 import { loadContents, getContents } from '@/services/content'
 import { coverage, penalizedTags } from '@/utils/recommend'
+import { loginToServer } from '@/services/account'
 import { CATEGORIES } from '@/utils/colors'
 import { firstChar } from '@/utils/format'
 import {
@@ -122,7 +124,9 @@ import {
   getFavorites,
   getFeedback,
   getProfile,
-  saveProfile
+  saveProfile,
+  set,
+  KEYS
 } from '@/utils/storage'
 
 const categories = CATEGORIES
@@ -138,6 +142,7 @@ const explainOpen = ref(false)
 const labOpen = ref(false)
 const loginOpen = ref(false)
 const nickname = ref('')
+const saving = ref(false)
 
 const penalizedText = computed(() =>
   penalized.value.map((item) => `${item.tag}（${item.count}）`).join('、')
@@ -170,16 +175,26 @@ function closeLogin() {
   loginOpen.value = false
 }
 
-function submitLogin() {
+async function submitLogin() {
   const name = nickname.value.trim()
-  if (!name) return
-  if (!saveProfile(name)) {
-    uni.showToast({ title: '保存失败，请重试', icon: 'none' })
-    return
+  if (!name || saving.value) return
+  saving.value = true
+  try {
+    // 昵称登录走 Spring Boot，账号写入 MySQL app_user
+    const user = await loginToServer(name)
+    if (!saveProfile(user)) {
+      uni.showToast({ title: '保存失败，请重试', icon: 'none' })
+      return
+    }
+    loginOpen.value = false
+    refresh()
+    uni.showToast({ title: `欢迎，${user.nickname}`, icon: 'none' })
+  } catch (err) {
+    console.error('[mine] login failed', err)
+    uni.showToast({ title: '登录失败，请检查后端', icon: 'none' })
+  } finally {
+    saving.value = false
   }
-  loginOpen.value = false
-  refresh()
-  uni.showToast({ title: `欢迎，${name}`, icon: 'none' })
 }
 
 function logout() {
@@ -229,6 +244,8 @@ function about() {
 }
 
 function goFavorites() {
+  // 记住入口，收藏页左上角返回时回到「我的」
+  set(KEYS.favBack, 'mine')
   uni.switchTab({ url: '/pages/favorites/favorites' })
 }
 
