@@ -1,15 +1,26 @@
 # Mobile-E2 · 产品与技术规格（SPEC）
 
-> 版本 v1.2 · 2026-12-13
+> 版本 v1.3 · 2026-12-13
 > 关联：`DESIGN.md`（UI/UX 设计）、`../../实验二-要求整理.md`（课程要求）
+> v1.3 变更（用户口径）：新增 Spring Boot 3 + MySQL 8 内容服务，H5 由 Boot 托管；双击 `启动服务器.cmd` 自动启动并打开前端。
 > v1.2 变更：恢复详情页「相关推荐」，点击用 `navigateTo` 入栈、返回逐层回退；搜索独立成页，历史只在该页。
 > v1.1 变更：主题色改绿；删除后端 API 与 MySQL，改本地 mock 数据；我的页新增推荐覆盖雷达图；新增课程路由演示页。
 
 ## 0. 摘要
 
-Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内容预置在前端 `static/mock/contents.json`，由前端模拟分发与推荐；用户以**双列错位卡片流**浏览，每张卡片是**枚举色块 + 标题**，长按 500ms 出现 blur 遮罩，选择「不再推荐」后卡片移除、相关标签降权，后续排序随之变化。
+Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内容存放在 MySQL，由 Spring Boot 提供 `/api/contents`；H5 构建产物由同一个 Boot 进程托管。用户以**双列错位卡片流**浏览，每张卡片是**枚举色块 + 标题**，长按 500ms 出现 blur 遮罩，选择「不再推荐」后卡片移除、相关标签降权，后续排序随之变化。
 
-不做创作者端、不做真实账号、不做图片上传、不做后端 API。老师已确认 API 不必实现。
+不做创作者端、不做真实账号、不做图片上传；内容服务由本机 Spring Boot + MySQL 提供。
+
+### 0.1 v1.3 后端改造（本节优先于下文旧描述）
+
+- 后端：Spring Boot 3.3.5 + Spring Data JPA + MySQL 8，端口 `8090`。
+- 数据：MySQL `mobile_e2.content`；首次启动由 `server/src/main/resources/seed/contents.json` 播种 32 条。
+- 接口：`GET /api/contents`、`GET /api/contents/search?q=`、`GET /api/health`。
+- H5：构建产物内嵌 `server/src/main/resources/static/`，由 Boot 在 `/` 托管；同源时 `API_BASE=/api`，HBuilderX 开发端口用 `http://<host>:8090/api`。
+- 一键启动：双击 `启动服务器.cmd` → 检查 MySQL → Maven 打包 → 启动 Boot → 健康检查 → 打开 `http://127.0.0.1:8090/`。
+- 仍保持本地：推荐排序、收藏、搜索历史、昵称登录、不感兴趣反馈（没有多用户账号）。
+- 真实数据库口令只在 `server/src/main/resources/application-local.yml`（gitignore）。
 
 ## 1. 产品定义
 
@@ -22,9 +33,9 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 | 约束 | 决定 | 来源 |
 |---|---|---|
 | 分组 | **单人独立完成** | 划线 1「改为都一个人」 |
-| 运行端 | **只做 H5** | 划线 7「只运行到 h5 即可」 |
-| 后端 / API | **不做**；老师确认 API 不必实现 | 本轮指令 |
-| 数据源 | 前端 `static/mock/contents.json`，`uni.request` 读取 | 本轮指令 |
+| 运行端 | **只做 H5**；Boot 直接托管，也支持 HBuilderX 运行 H5 | 划线 7「只运行到 h5 即可」 |
+| 后端 / API | **做**：Spring Boot 3.3.5 + JPA + MySQL 8，端口 8090 | 本轮指令 |
+| 数据源 | MySQL `mobile_e2.content`，首次启动由服务端 `seed/contents.json` 播种 | 本轮指令 |
 | 推荐计算 | **前端本地计算**，不依赖服务端 | 本轮指令 |
 | 反馈存储 | 本地 `m2_feedback_v1` | 本轮指令 |
 | 主题色 | **绿色**（松绿 `#2F6B4F`），不用红色 | 本轮指令 |
@@ -37,7 +48,7 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 
 ### 1.3 非目标
 
-- 不做后端、数据库、REST API、Tomcat、MySQL。
+- 不做多用户账号、内容管理后台、评论 / 私信 / 关注；不做小程序 / App 端。
 - 不做注册 / 登录服务端账号（只做本地登录态）。
 - 不做评论、私信、关注、发布、上传。
 - 不做小程序 / App 端，不做原生插件。
@@ -47,7 +58,7 @@ Mobile-E2 是一个**只运行 H5 端**的 UniApp 内容发现应用。全部内
 
 ### 1.4 成功标准
 
-1. H5 启动后，首屏 3 秒内出现卡片流（本地数据）。
+1. H5 启动后，首屏 3 秒内通过 `/api/contents` 出现卡片流。
 2. 32 条预置内容可按 10 条/页滚动加载，不重复、不丢卡片。
 3. 长按任意卡片出现 blur 遮罩；确认「不再推荐」后卡片移除，刷新后同类标签内容排序下降。
 4. 收藏、登录昵称、搜索历史、反馈记录在刷新 / 重启浏览器后仍在。
@@ -108,7 +119,7 @@ Mobile-E2 (H5)
 | 任务 1 环境与项目基础 | HBuilderX 打开 `frontend/`，`pages.json` / `manifest.json` / 目录结构 | 项目结构截图、H5 运行截图、标题配置生效 |
 | 任务 2 页面与路由 | 五页（首页 / 搜索 / 详情 / 收藏 / 我的）+ tabBar；四种路由 API；详情相关推荐链入栈与逐层返回；`onLoad` 收参；EventChannel；生命周期日志 | 路由操作录屏、控制台 `[lifecycle]` 日志截图 |
 | 任务 3 组件与 Flex | 三段式布局、卡片组件、`scroll-view` 标签条、rpx、条件编译 | 375 / 430 / 桌面宽度截图；`#ifdef H5` 代码截图 |
-| 任务 4 存储与网络 | `m2_*` 本地存储；`utils/request.js` 读取本地 mock JSON；下拉刷新 + 触底分页；断网 / 超时兜底 | 存储键截图、Network 面板、异常态截图 |
+| 任务 4 存储与网络 | `m2_*` 本地存储；`utils/request.js` 调 Boot API；下拉刷新 + 触底分页；断网 / 超时兜底 | 存储键截图、Network 面板、异常态截图 |
 | 任务 5 综合项目 | 卡片流 / 详情 / 收藏 / 我的；本地推荐；长按不感兴趣；推荐覆盖雷达图；H5 验收；原生 vs 跨端对比 | 全流程录屏、推荐前后排序对比、雷达图前后对比、≥300 字总结 |
 
 ## 3. 功能规格
@@ -118,7 +129,7 @@ Mobile-E2 (H5)
 #### FR-01 首屏加载
 
 - 进入首页，立即渲染 **6 张骨架卡**（左 3 右 3，高度按三种比例交错）。
-- 同时调用 `loadContents()`（内部 `uni.request` 读取 `/static/mock/contents.json`），再用本地反馈计算排序。
+- 同时调用 `loadContents()`（内部 `uni.request` GET `/api/contents`），再用本地反馈计算排序。
 - 成功：替换骨架，按错位算法分配到左右两列。
 - 失败：显示错误态（§3.5），保留「重新加载」。
 
@@ -223,7 +234,7 @@ distribute(items):
 | 加载更多 | 触底 | 底部「加载中…」 |
 | 到底 | `hasMore=false` | 底部「已经到底啦」 |
 | 空 | 全部反馈完 | 图标 + 文案 + 操作按钮 |
-| 错误 | mock 文件加载失败 | 「内容走丢了」+ 原因 + 「重新加载」 |
+| 错误 | 后端不可用 / 非 2xx | 「内容走丢了」+ 原因 + 「重新加载」 |
 
 ### 3.2 详情页
 
@@ -348,16 +359,16 @@ distribute(items):
 #### FR-24 请求封装
 
 - `utils/request.js` 统一处理：
-  - `uni.request` GET `/static/mock/contents.json`；
+  - `uni.request` GET `http://<host>:8090/api/contents`；由 Boot 托管时同源 `/api/contents`；
   - 超时 8000ms；
-  - HTTP 200 → resolve `data`；非 200 / 网络失败 → reject；
+  - HTTP 2xx → resolve `data`；非 2xx / 网络失败 → reject；
   - 页面层负责错误态与 Toast，避免重复提示。
-- 没有 baseURL、没有代理、没有跨域、没有端口。
+- 后端已开启 `/api/**` CORS，HBuilderX 开发服务器可直接访问。
 
 #### FR-25 错误兜底
 
-- mock 文件 404 / 解析失败：错误态「内容走丢了」+「重新加载」。
-- 超时 / 断网：同上。
+- 后端 500 / 404 / 解析失败：错误态「内容走丢了」+「重新加载」。
+- 超时 / 断网 / 后端未启动：同上。
 - 详情 id 不存在：「内容不存在」+「回首页」。
 
 #### FR-26 生命周期日志
@@ -528,7 +539,7 @@ related(currentId, contents, feedbackIds, seed, limit = 3):
 
 ### 5.3 预置内容
 
-`static/mock/contents.json` 内 32 条，8 个主分类，每类 4 条。
+`server/src/main/resources/seed/contents.json` 内 32 条，8 个主分类，每类 4 条；首次启动播种进 MySQL。
 
 | id | 标题 | 主标签 | 副标签 | colorKey | ratio | base | daysAgo |
 |---|---|---|---|---|---|---|---|
@@ -585,21 +596,21 @@ App 启动
   ├─ 确保 m2_rec_seed 存在
   ├─ 读取 m2_feedback_v1 / favorites / profile / history
   └─ 首页 onLoad
-       ├─ loadContents()：uni.request('/static/mock/contents.json')
+       ├─ loadContents()：uni.request GET '/api/contents'
        ├─ 失败 → 错误态
        └─ 成功 → rank(contents, feedbackIds, seed) → 分页 → Masonry
 ```
 
-## 6. 数据访问层（无后端）
+## 6. 数据访问层（Spring Boot + MySQL）
 
-### 6.1 为什么不写 API
+### 6.1 后端职责
 
-老师已确认 API 不必实现。本项目把「服务端分发」简化为**前端本地数据源**：
+内容由本机 Spring Boot 提供，前端只负责个性化：
 
-- 内容预置在 `static/mock/contents.json`；
-- 用 `uni.request` 读取该静态文件，保留任务 4 的网络请求封装、异步流程与错误处理；
-- 推荐排序、搜索、反馈、覆盖统计全部在前端完成；
-- 没有端口、没有跨域、没有数据库、没有启动脚本。
+- 内容存 MySQL `mobile_e2.content`，首次启动由 `seed/contents.json` 播种；
+- 全量列表与搜索走 `/api/contents` 与 `/api/contents/search`；
+- 推荐排序、相关推荐、收藏、反馈、覆盖统计仍在前端完成（没有多用户账号）；
+- 服务端与 H5 同源托管；HBuilderX 开发时通过 CORS 访问 8090。
 
 ### 6.2 服务模块
 
@@ -607,11 +618,11 @@ App 启动
 
 | 函数 | 作用 |
 |---|---|
-| `loadContents()` | `uni.request` 读 mock JSON；内存缓存；映射 `publishedAt` |
+| `loadContents()` | `uni.request` GET `/api/contents`；内存缓存；映射 `publishedAt` |
 | `findById(id)` | 详情 |
 | `rank(contents, feedbackIds, seed)` | 按 §4 打分排序 |
 | `paginate(list, page, size)` | 切片 + `hasMore` |
-| `search(contents, q)` | 标题 / 正文 / 标签包含匹配 |
+| `searchContents(q)` | 调用 `/api/contents/search` 做标题 / 正文 / 标签匹配 |
 | `related(currentId, contents, feedbackIds, seed, limit)` | 详情页相关推荐（共享标签优先） |
 | `coverage(contents, feedbackIds)` | 雷达图数据 |
 | `penalizedTags(contents, feedbackIds)` | 推荐说明 Top 3 |
@@ -674,7 +685,7 @@ Mobile-E2/
    │  ├─ recommend.js
    │  └─ format.js
    └─ static/
-      └─ mock/contents.json
+      └─ seed/contents.json（服务端播种）
 ```
 
 ### 7.3 pages.json
@@ -719,12 +730,12 @@ export function set(key, value) {
 
 ```js
 // utils/request.js
-const DATA_URL = '/static/mock/contents.json';
+import { API_BASE } from '@/utils/config';
 
 export function fetchContents(timeout = 8000) {
   return new Promise((resolve, reject) => {
     uni.request({
-      url: DATA_URL,
+      url: API_BASE + '/contents',
       method: 'GET',
       timeout,
       success: (res) => {
@@ -881,7 +892,7 @@ window.addEventListener('resize', onResize);
 ### 8.3 安全与隐私
 
 - 不采集真实姓名、手机号、位置；昵称仅本地。
-- 无后端、无数据库、无接口，无口令与连接串。
+- 无多用户账号；数据库口令只在本机 `application-local.yml`（gitignore），不进仓库。
 - 所有数据在浏览器本地；清除缓存即清空。
 - 仓库不提交任何密钥。
 
@@ -911,7 +922,7 @@ window.addEventListener('resize', onResize);
 - [ ] 搜索历史只在搜索页展示，可记录、可清空；我的页不出现搜索历史。
 - [ ] 我的页雷达图显示 8 类数据；反馈后图形变化；摘要正确。
 - [ ] 路由演示页四种 API 均可触发并显示结果。
-- [ ] mock JSON 改名 / 删除：首页显示错误态与重试。
+- [ ] 停止后端：首页显示错误态，重启后可「重新加载」。
 - [ ] 控制台可见 `[lifecycle]` 五类钩子日志。
 - [ ] 375 / 390 / 430 / 768 / 1440 宽度无横向滚动。
 
@@ -932,8 +943,8 @@ window.addEventListener('resize', onResize);
 | S10 | 收藏页与空态 | 任务 4 / 5 |
 | S11 | 我的页（无搜索历史）与登录面板 | 任务 4 / 5 |
 | S12 | 雷达图（反馈前 / 反馈后） | 任务 5 |
-| S13 | Network 面板加载 mock JSON | 任务 4 |
-| S14 | mock 文件缺失 / 加载失败错误态 | 任务 4 |
+| S13 | Network 面板请求 `/api/contents` | 任务 4 |
+| S14 | 后端停止 / 加载失败错误态 | 任务 4 |
 | S15 | 桌面宽度居中效果 | 任务 3 |
 | S16 | 控制台生命周期日志 | 任务 2 |
 
@@ -978,7 +989,7 @@ window.addEventListener('resize', onResize);
 | 运行端 | H5 + 小程序 / 真机双端截图 | 仅 H5 | 报告「双端截图」项缺失，需说明 |
 | 内容形态 | 资讯列表 | 色块卡片 + 双列错位 | 自选选题，需说明 |
 | 图片来源 | 未限制 | 无图片，枚举色块 | 需说明视觉方案 |
-| 后端 | SSM / Spring 接口 | **无后端、无 API**；本地 mock | 老师已确认 API 不必实现 |
+| 后端 | SSM / Spring 接口 | **Spring Boot 3 + MySQL 8**，端口 8090 | 用户 v1.3 口径 |
 | 数据存储 | MySQL 8 | 本地 JSON + Storage | 无数据库 |
 | 账号 | 未要求 | 本地模拟登录 | 满足存储要求 |
 | 相关推荐 | 未要求 | **做（详情页 2~3 条）** | 本轮指令；点击入栈、逐层返回 |
@@ -987,7 +998,7 @@ window.addEventListener('resize', onResize);
 ### 10.2 风险
 
 - **双端截图缺失**：报告要求双端；如老师严格按条目扣分，需提前说明或补一张小程序壳截图（不实现功能）。
-- **无后端是否满足任务 4**：用 `uni.request` 读取静态 mock JSON，保留请求封装与异常处理；报告里明确「API 未实现，按老师要求裁剪」。
+- **本机依赖 MySQL**：一键脚本会检查 3306；换机需先建库、复制 `application-local.yml` 并填口令。
 - **rpx 桌面放大**：必须配置 `rpxCalcBaseDeviceWidth`。
 - **`backdrop-filter` 兼容**：旧浏览器退化为纯色雨幕。
 - **长按与滚动冲突**：移动 10px 必须取消定时器。
@@ -1029,7 +1040,7 @@ window.addEventListener('resize', onResize);
 
 **主题色**：松绿 `#2F6B4F`（按下 `#24543D`）
 
-**数据文件**：`/static/mock/contents.json`
+**数据来源**：`GET http://127.0.0.1:8090/api/contents`；播种文件 `server/src/main/resources/seed/contents.json`
 
 **核心函数**：
 

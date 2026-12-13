@@ -1,48 +1,52 @@
 # Mobile-E2 · 开发交接（HANDOFF）
 
 > 日期：2026-12-13
-> 交接状态：**设计文档完成，代码尚未开始**
+> 交接状态：**前端 + Spring Boot 后端已实现，本地 8 批提交完成；一键脚本已接入**
 > 接手后先读：本文件 → `SPEC.md` → `DESIGN.md`
-> 目标机器：另一部已装好移动开发环境的电脑
+> 目标机器：已装 JDK 17 + MySQL 8；HBuilderX 可选
 
 ## 0. 一分钟结论
 
 - 项目：《移动应用开发（AI 赋能版）》实验二，UniApp **只做 H5**。
-- 已锁定：单人、无后端 / 无 API、本地 mock 数据、绿色主题、搜索独立页、详情相关推荐用 `navigateTo` 入栈、我的页雷达图。
-- 当前只有两份设计文档，`Mobile-E2/` 下**没有 `frontend/` 代码，也没有 git 仓库**。
-- 新机器只需要 **HBuilderX 3.9+ 和浏览器**；不需要 JDK、Android SDK、模拟器、MySQL、Tomcat、Node。
-- 第一件事：在 `Mobile-E2/frontend/` 新建 UniApp 项目，落 32 条 `contents.json`，跑通首页 10 条卡片。
+- 已锁定：单人、**Spring Boot 3 + MySQL 8 内容服务**、绿色主题、搜索独立页、详情相关推荐用 `navigateTo` 入栈、我的页雷达图。
+- 当前：`frontend/` 与 `server/` 均已实现；H5 构建产物已内嵌 `server/src/main/resources/static/`；本地 git 8 批提交。
+- 双击项目根目录 `启动服务器.cmd`：检查 MySQL → Maven 打包 → 启动 Boot → 健康检查 → 自动打开 `http://127.0.0.1:8090/`。
+- 后端端口 8090；API `/api/contents`、`/api/contents/search`、`/api/health`。
+- 推荐排序、收藏、搜索历史、昵称、反馈仍在浏览器本地。
 
 ## 1. 当前状态
 
 | 路径 | 状态 | 说明 |
 |---|---|---|
-| `Mobile-E2/docx/SPEC.md` | 完成 v1.2 | 产品、功能、数据、推荐、路由、验收 |
-| `Mobile-E2/docx/DESIGN.md` | 完成 v1.2 | UI/UX、tokens、组件、页面线框、动效 |
+| `Mobile-E2/docx/SPEC.md` | v1.3 | 产品、功能、数据、推荐、路由、验收；§0.1 为后端改造增量 |
+| `Mobile-E2/docx/DESIGN.md` | v1.2 | UI/UX、tokens、组件、页面线框、动效 |
 | `Mobile-E2/docx/HANDOFF.md` | 本文件 | 交接说明 |
-| `Mobile-E2/frontend/` | **不存在** | 接手后创建 |
-| git 仓库 | **没有** | 是否初始化由接手人决定 |
+| `Mobile-E2/frontend/` | 完成 | HBuilderX uni-app（Vue 3）H5 工程 |
+| `Mobile-E2/server/` | 完成 | Spring Boot 3.3.5 + JPA + MySQL 8 |
+| `Mobile-E2/启动服务器.cmd` | 完成 | 一键启动后端并打开前端 |
+| git 仓库 | 完成 | 本地 master，8 批提交；未推远端 |
 
 已完成：
 
 - 需求整理：`../../实验二-要求整理.md`（在 `实验/2/` 根目录）。
-- 指导书 / 评分标准已读，实验二任务 1~5 已映射到本产品。
-- 设计决策已多轮对齐，见 §2；不要再自行推翻。
+- 实验二任务 1~5 的落点与页面已实现。
+- 前端 H5、Spring Boot 后端、MySQL 播种、一键脚本均已联调。
+- 设计决策见 §2；改之前先改 `SPEC.md` / `DESIGN.md`。
 
 未完成：
 
-- 所有代码、截图、实验报告、Git 提交。
-- HBuilderX 项目创建与 `appid` 配置。
+- 实验报告、截图、AI 使用记录（按用户要求不写）。
+- 推送远端仓库。
 
 ## 2. 已锁定决策（不要擅自改）
 
 | 项 | 决定 |
 |---|---|
 | 分组 | 单人独立完成，任务 5 也不分组 |
-| 运行端 | 只做 H5；不做小程序 / App |
-| 后端 / API | **不做**；老师已确认 API 不必实现 |
-| 数据源 | 前端 `static/mock/contents.json`，`uni.request` 读取 |
-| 推荐 | 前端本地计算，无服务端 |
+| 运行端 | 只做 H5；Boot 托管，也支持 HBuilderX 运行 H5 |
+| 后端 / API | **Spring Boot 3.3.5 + Spring Data JPA + MySQL 8**，端口 8090 |
+| 数据源 | MySQL `mobile_e2.content`；首启由 `server/src/main/resources/seed/contents.json` 播种 |
+| 推荐 | 前端本地计算；服务端只提供内容与搜索 |
 | 反馈 | 本地 `m2_feedback_v1` |
 | 主题色 | 松绿 `#2F6B4F`，按下 `#24543D`；**不用红色做主题色** |
 | 封面 | 8 个枚举色块 + 标题；**无图片** |
@@ -62,101 +66,78 @@
 
 ### 3.1 需要
 
-- HBuilderX 3.9 以上。
-- HBuilderX 的 H5 运行插件（默认模板即可）。
-- Chrome / Edge 最新两个大版本。
-- 可选：Git（用于每任务一次有效提交）。
+- JDK 17（`JAVA_HOME` 指向 JDK 17）。
+- MySQL 8（本机服务名 `MySQL80`，端口 3306）。
+- 项目自带 Maven Wrapper（`server/mvnw.cmd`），不需要单独装 Maven。
+- 浏览器（Chrome / Edge）。
+- 可选：HBuilderX 3.9+，用于改前端源码后重新发行 H5。
+- 可选：Git。
 
 ### 3.2 不需要
 
-- JDK / Android SDK / Android Studio / 模拟器。
-- MySQL / Tomcat / Spring Boot / 任何后端。
-- Node / npm（HBuilderX 项目直接运行；除非你改用 CLI 工程）。
-- 任何 API key、数据库口令、代理。
+- Android SDK / Android Studio / 模拟器（本项目只做 H5）。
+- Tomcat（Boot 内嵌 Tomcat 10）。
+- Node / npm（一键脚本使用已内嵌的 H5 构建产物；只有重新构建 H5 才需要 HBuilderX）。
 
 ### 3.3 目录落点
-
-建议新机器保持同样结构：
 
 ```text
 <桌面>\mobile\实验\2\Mobile-E2\
 ├─ docx\
-│  ├─ SPEC.md
-│  ├─ DESIGN.md
-│  └─ HANDOFF.md
-└─ frontend\          ← 接手后创建
+├─ frontend\          HBuilderX uni-app（Vue 3）源码
+├─ server\            Spring Boot 后端 + 内嵌 H5
+└─ 启动服务器.cmd      双击启动
 ```
-
-如果只拷 `Mobile-E2` 文件夹，`docx/` 已在里面；`frontend/` 新建即可。
 
 ## 4. 目标目录
 
 ```text
 Mobile-E2/
-├─ docx/
-│  ├─ SPEC.md
-│  ├─ DESIGN.md
-│  └─ HANDOFF.md
-└─ frontend/
-   ├─ App.vue
-   ├─ main.js
-   ├─ pages.json
-   ├─ manifest.json
-   ├─ uni.scss
-   ├─ pages/
-   │  ├─ index/index.vue
-   │  ├─ search/search.vue
-   │  ├─ detail/detail.vue
-   │  ├─ favorites/favorites.vue
-   │  ├─ mine/mine.vue
-   │  └─ lab/routes.vue
-   ├─ components/
-   │  ├─ ContentCard/ContentCard.vue
-   │  ├─ MasonryFeed/MasonryFeed.vue
-   │  ├─ NotInterestedMask/NotInterestedMask.vue
-   │  ├─ SearchBar/SearchBar.vue
-   │  ├─ StateView/StateView.vue
-   │  ├─ SkeletonCard/SkeletonCard.vue
-   │  ├─ ZoomFlight/ZoomFlight.vue
-   │  └─ CoverageRadar/CoverageRadar.vue
-   ├─ services/
-   │  └─ content.js
-   ├─ utils/
-   │  ├─ request.js
-   │  ├─ storage.js
-   │  ├─ colors.js
-   │  ├─ recommend.js
-   │  └─ format.js
-   └─ static/
-      └─ mock/contents.json
+├─ docx/                      SPEC / DESIGN / HANDOFF
+├─ 启动服务器.cmd             一键启动 Boot + 打开 H5
+├─ frontend/                  uni-app H5 源码
+│  ├─ pages/                  index / search / detail / favorites / mine / lab
+│  ├─ components/             ContentCard / MasonryFeed / NotInterestedMask / SearchBar
+│  │                          StateView / SkeletonCard / ZoomFlight / CoverageRadar
+│  ├─ services/content.js     列表 / 搜索 / 分页
+│  ├─ utils/                  request / config / storage / recommend / colors / format / motion
+│  └─ static/                 无 mock；静态资源为空
+└─ server/
+   ├─ pom.xml                 Spring Boot 3.3.5
+   ├─ mvnw / mvnw.cmd          Maven Wrapper
+   ├─ run.cmd                 启动 jar
+   ├─ docs/schema.sql         MySQL 建库 / 建表参考
+   ├─ src/main/java/com/offblink/mobilee2/
+   │  ├─ content/             实体 / DTO / Repository / Service / Controller / Seeder
+   │  ├─ config/WebConfig     CORS
+   │  └─ system/HealthController
+   └─ src/main/resources/
+      ├─ application.yml      端口 8090、数据源
+      ├─ application-local.yml.example
+      ├─ seed/contents.json   32 条播种数据
+      └─ static/              H5 构建产物（Boot 托管）
 ```
 
-## 5. 30 分钟开工步骤
+## 5. 开工与启动步骤
 
-1. 读 `SPEC.md` 全文与 `DESIGN.md` 第 0~5 节。
-2. 打开 HBuilderX → 新建 → uni-app 项目 → 默认模板 → 目录选 `Mobile-E2/frontend`，Vue 3。
-3. 改 `pages.json`：
-   - 页面：`pages/index/index`、`pages/search/search`、`pages/detail/detail`、`pages/favorites/favorites`、`pages/mine/mine`、`pages/lab/routes`。
-   - `navigationStyle: "custom"`。
-   - 首页与搜索页 `enablePullDownRefresh: true`、`onReachBottomDistance: 80`。
-   - tabBar：首页 / 收藏 / 我的，选中色 `#2F6B4F`，纯文字。
-4. 改 `manifest.json` 的 `h5`：
-   - `router.mode = "hash"`；
-   - `rpxCalcMaxDeviceWidth: 960`；
-   - `rpxCalcBaseDeviceWidth: 480`；
-   - 不配 proxy / baseURL。
-5. 建 `static/mock/contents.json`：按 `SPEC.md` §5.3 的 32 条表写入；`body` 每篇 3 段、每段 40~80 字。
-6. 写 `utils/storage.js`、`utils/request.js`、`services/content.js`，先把 `loadContents()` 跑通。
-7. 首页先渲染 10 条纯文本列表，确认数据与分页，再换卡片和错位布局。
+1. 读 `SPEC.md` §0.1 与 `DESIGN.md` 第 0~5 节。
+2. 确认 MySQL 8 已启动（`MySQL80`，3306）。
+3. 首次准备数据库：用 root 执行 `server/docs/schema.sql`，或在 MySQL 里建 `mobile_e2` 库与 `mobile_e2` 用户。
+4. 复制 `server/src/main/resources/application-local.yml.example` 为 `application-local.yml`，填真实口令。
+5. 双击 `启动服务器.cmd`，等脚本自动打开 `http://127.0.0.1:8090/`。
+6. 首个验证：首页 10 条卡片；Network 里能看到 `GET /api/contents`。
+7. 改前端源码：用 HBuilderX 打开 `frontend/` 运行 H5（API 会指向 8090）；
+   要更新一键脚本托管页面时，发行 H5 并把 `unpackage/dist/build/h5/` 内容复制到 `server/src/main/resources/static/`。
+8. 改后端源码：重启脚本（脚本每次会重新 `mvnw package`）。
 
-第一个可验证点：**H5 首页出现 10 条卡片，滚动能加载到 32 条且不重复。**
+第一个可验证点：**双击脚本后浏览器出现 10 条卡片，接口与页面都由 8090 提供。**
 
 ## 6. 实现顺序
 
 | 阶段 | 内容 | 完成判据 |
 |---|---|---|
 | M0 | HBuilderX 项目、页面骨架、pages.json / manifest | H5 能打开空页 |
-| M1 | `contents.json` 32 条、`content.js`、`recommend.js` | 控制台能打印排序后的 32 条 |
+| M1 | `seed/contents.json` 32 条、MySQL 播种、`content.js`、`recommend.js` | `GET /api/contents` 返回 32 条 |
 | M2 | 首页骨架、双列错位、ContentCard | 首屏 10 条、三比例错开 |
 | M3 | 长按遮罩、反馈存储、排序变化 | 长按出遮罩；确认后卡片消失、刷新排序变化 |
 | M4 | 详情、缩放转场、相关推荐链 | 详情可进；相关推荐 A→B→C 逐层返回 |
@@ -313,7 +294,7 @@ ranked = 按上面同一套分数排序
 - 收藏 / 登录 / 反馈刷新不丢。
 - 雷达图 8 轴、4 圈；反馈后变化。
 - 路由演示四种 API。
-- mock JSON 缺失时错误态 + 重试。
+- 停止后端时错误态，重启后可「重新加载」。
 - 375 / 390 / 430 / 768 / 1440 无横向滚动。
 - 控制台有 `[lifecycle]` 日志。
 
@@ -329,7 +310,7 @@ ranked = 按上面同一套分数排序
 - 相关推荐链 A→B→C 与逐层返回。
 - 搜索页历史 / 结果 / 空态。
 - 我的页雷达图（反馈前后）。
-- Network 面板加载 mock JSON。
+- Network 面板请求 `/api/contents`（由 Boot 托管时同源）。
 - 桌面宽度居中。
 
 ### 12.3 报告要求
@@ -338,14 +319,15 @@ ranked = 按上面同一套分数排序
 - 错误至少 2 个真实案例：现象 / 排查 / 解决 / 结果。
 - AI 记录用 omp：场景、提示词要点、AI 产出、人工修正。
 - 原生 vs 跨端对比 ≥300 字。
-- 指导书要求双端截图，但本项目只做 H5；报告里明确说明这是按用户决定裁剪，避免被当成漏做。
+- 后端已实现（Spring Boot + MySQL），不再是裁剪项；仍只做 H5，报告里说明双端截图按用户决定裁剪。
 
 ## 13. 坑与禁忌
 
 ### 13.1 实现坑
 
 - `rpx` 在桌面会放大：必须配 `rpxCalcBaseDeviceWidth: 480`。
-- `uni.request('/static/mock/contents.json')` 路径写错会 404；`res.data` 可能是字符串，解析前判断类型。
+- 后端未启动时 `uni.request` 会 fail；页面显示「内容走丢了」，不要把它当成 mock 路径问题。
+- 数据库口令只在 `application-local.yml`；不要把它写进 `application.yml` 或文档。
 - canvas 首次进入可能未就绪：`onShow` + `setTimeout(0)` 重绘。
 - `backdrop-filter` 旧浏览器不支持：纯色回退。
 - 长按与滚动冲突：移动 10px 必须清定时器。
@@ -355,7 +337,8 @@ ranked = 按上面同一套分数排序
 
 ### 13.2 不要做
 
-- 不要加后端 / API / MySQL / Tomcat。
+- 不要再退回本地 mock；后端已经是 Spring Boot + MySQL。
+- 不要把 `application-local.yml` 提交进仓库。
 - 不要用红色做主题色。
 - 不要加图片、图库、CDN 字体。
 - 不要加创作者端、评论、私信、关注。
@@ -376,7 +359,7 @@ ranked = 按上面同一套分数排序
 
 按顺序做，任一步失败就停在那一步排查：
 
-1. HBuilderX 运行到浏览器，首页出现 10 条卡片。
+1. 双击 `启动服务器.cmd`，浏览器自动打开且首页出现 10 条卡片。
 2. 滚动到底，累计 32 条且无重复。
 3. 长按一张卡片 500ms，出现遮罩；取消可关闭。
 4. 确认「不再推荐」，卡片消失；刷新后同类排序下降。
@@ -385,11 +368,11 @@ ranked = 按上面同一套分数排序
 7. 搜索页有历史；搜索「收纳」有结果；我的页没有搜索历史。
 8. 我的页雷达图 8 轴；反馈后对应轴收缩。
 9. 路由演示页四种 API 都能触发。
-10. 停掉 mock 文件 / 改名，首页显示错误态与重试。
+10. 停掉后端（关闭服务器窗口），首页显示错误态；重启后「重新加载」恢复。
 
 ## 16. 交接完成判据
 
-- `frontend/` 能在新机器直接 H5 运行，无后端、无 npm 安装。
+- 双击 `启动服务器.cmd` 能在新机器启动 Boot 并打开 H5（需 JDK 17、MySQL 8、数据库已初始化）。
 - `docx/` 三份文档随项目一起拷走。
 - 第一个验证的 10 步全过。
 - 报告截图按 `SPEC.md` §9.2 能拍齐。
