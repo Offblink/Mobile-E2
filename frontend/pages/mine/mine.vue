@@ -29,7 +29,10 @@
       </view>
     </view>
 
-    <view class="card radar-card">
+    <view
+      class="card radar-card"
+      :aria-label="`推荐覆盖 ${radar.covered}/8 类，可推荐 ${radar.total} 条`"
+    >
       <view class="card-head">
         <text class="card-title">推荐覆盖</text>
         <text class="badge">{{ radar.covered }}/8 类</text>
@@ -40,9 +43,7 @@
         :labels="categories"
         :max="4"
       />
-      <text class="summary">覆盖 {{ radar.covered }}/8 类 · 可推荐 {{ radar.total }} 条</text>
       <text v-if="contentsError" class="note error-note">后端未连接，推荐覆盖暂不可用</text>
-      <text v-else class="note">每类预置 4 条；长按「不再推荐」会改变这张图</text>
     </view>
 
     <view class="menu">
@@ -242,7 +243,8 @@ function about() {
 }
 
 function goFavorites() {
-  uni.switchTab({ url: '/pages/favorites/favorites' })
+  // 「我的」下的收藏是子页，返回由子页顶栏负责
+  uni.navigateTo({ url: '/pages/my-favorites/my-favorites' })
 }
 
 function goRoutes() {
@@ -430,13 +432,7 @@ onUnload(() => {
   font-weight: 500;
 }
 
-.summary {
-  display: block;
-  text-align: center;
-  font-size: 24rpx;
-  line-height: 36rpx;
-  color: var(--m2-ink);
-}
+
 
 .note {
   display: block;

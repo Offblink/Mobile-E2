@@ -44,6 +44,14 @@
       }
     },
     {
+      "path": "pages/my-favorites/my-favorites",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "收藏",
+        "backgroundColor": "#FBF7EF"
+      }
+    },
+    {
       "path": "pages/mine/mine",
       "style": {
         "navigationStyle": "custom",

@@ -167,6 +167,4 @@ export function ensureSeed() {
 
 export function clearAllLocal() {
   Object.keys(KEYS).forEach((name) => remove(KEYS[name]))
-  // 旧版本的收藏页入口标记，已不再使用
-  remove('m2_fav_back')
 }
