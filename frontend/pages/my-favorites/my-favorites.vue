@@ -113,4 +113,16 @@ onUnload(() => {
   width: 88rpx;
   height: 88rpx;
 }
+
+/* #ifdef MP-WEIXIN */
+.page-my-fav {
+  padding-top: calc(88rpx + var(--status-bar-height));
+}
+.topbar {
+  padding-top: var(--status-bar-height);
+}
+.topbar-inner {
+  padding-right: 210rpx;
+}
+/* #endif */
 </style>

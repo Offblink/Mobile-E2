@@ -560,4 +560,13 @@ onUnload(() => {
   min-width: 200rpx;
   color: var(--m2-ink-2);
 }
+
+/* #ifdef MP-WEIXIN */
+.topbar {
+  padding-top: var(--status-bar-height);
+}
+.topbar-inner {
+  padding-right: 210rpx;
+}
+/* #endif */
 </style>

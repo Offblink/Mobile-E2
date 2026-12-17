@@ -70,4 +70,10 @@ onUnload(() => {
   font-weight: 500;
   color: var(--m2-ink);
 }
+
+/* #ifdef MP-WEIXIN */
+.head {
+  padding-top: calc(var(--status-bar-height) + 88rpx);
+}
+/* #endif */
 </style>

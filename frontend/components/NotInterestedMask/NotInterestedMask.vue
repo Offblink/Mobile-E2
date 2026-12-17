@@ -49,11 +49,13 @@ function onCancel() {
 }
 
 /* 不支持 backdrop-filter 时回退为更深的纯色雨幕 */
+/* #ifndef MP-WEIXIN */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .mask {
     background: rgba(24, 21, 18, 0.72);
   }
 }
+/* #endif */
 
 .mask-body {
   width: 100%;

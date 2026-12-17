@@ -238,4 +238,16 @@ onUnload(() => {
   line-height: 34rpx;
   color: var(--m2-ink-2);
 }
+
+/* #ifdef MP-WEIXIN */
+.page-lab {
+  padding-top: calc(88rpx + var(--status-bar-height));
+}
+.topbar {
+  padding-top: var(--status-bar-height);
+}
+.topbar-inner {
+  padding-right: 210rpx;
+}
+/* #endif */
 </style>

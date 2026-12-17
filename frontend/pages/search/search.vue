@@ -344,4 +344,10 @@ onUnload(() => {
   line-height: 34rpx;
   color: var(--m2-muted);
 }
+
+/* #ifdef MP-WEIXIN */
+.head {
+  padding-top: calc(var(--status-bar-height) + 88rpx + 16rpx);
+}
+/* #endif */
 </style>

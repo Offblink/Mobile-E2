@@ -556,4 +556,10 @@ onUnload(() => {
 .sheet-submit {
   margin-top: 24rpx;
 }
+
+/* #ifdef MP-WEIXIN */
+.head {
+  padding-top: calc(var(--status-bar-height) + 88rpx);
+}
+/* #endif */
 </style>

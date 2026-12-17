@@ -170,6 +170,7 @@ button:focus-visible,
 }
 /* #endif */
 
+/* #ifndef MP-WEIXIN */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
@@ -177,4 +178,5 @@ button:focus-visible,
     transition-duration: 0.01ms !important;
   }
 }
+/* #endif */
 </style>
